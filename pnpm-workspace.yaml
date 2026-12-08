@@ -1,0 +1,6 @@
+# Only audited binary setup scripts may run; fsevents ships its macOS binary.
+strictDepBuilds: true
+allowBuilds:
+  esbuild@0.28.2: true
+  workerd@1.20261104.1: true
+  fsevents@2.3.3: false

@@ -1,0 +1,23 @@
+{
+  "glossary": {
+    "spawn": {
+      "title": "spawn：工坊开桌标记",
+      "md": "**spawn** 是虚构工坊的开桌标记。\n\n- 值班员先摆好工具。\n- 收单台再发出第一张工单。\n\n继续看 [轮值表](term:event_loop)，或定位 [登记台](node:station_002)。"
+    },
+    "event_loop": {
+      "title": "轮值表",
+      "md": "工坊按轮值表依次取出待办卡。可返回查看 [开桌标记](term:spawn)。"
+    },
+    "constructor": {
+      "title": "constructor",
+      "md": "用于检查术语 id 与对象原型同名时的行为。"
+    },
+    "long_note": {
+      "title": "很长的术语解释",
+      "md": "第 1 段：顾客选择纸卡的颜色和份数。\n\n第 2 段：登记台把选择写在订单卡上。\n\n第 3 段：备料盒按数量取出彩纸。\n\n第 4 段：样板台检查同批纸张的折线。\n\n第 5 段：描线员留下每次交接的编号。\n\n第 6 段：折叠台按折线完成第一道折叠。\n\n第 7 段：复核员检查两侧纸边是否对齐。\n\n第 8 段：验收台记录每份成品的状态。\n\n第 9 段：成品架用编号区分不同订单。\n\n第 10 段：未用完的彩纸放回材料柜。\n\n第 11 段：值班员核对库存签与收单册。\n\n第 12 段：[回到开头](term:long_note)，更多标记见 [spawn](term:spawn)。"
+    }
+  },
+  "narration": "这一步介绍工坊的 [spawn](term:spawn) 标记与 [登记台](node:station_002)。术语卡也可以链接到其他标记和图中工位。",
+  "pointText": "在子要点里查看工坊的 [轮值表](term:event_loop)。",
+  "longNarration": "这里有一段 [较长的解释](term:long_note)。"
+}

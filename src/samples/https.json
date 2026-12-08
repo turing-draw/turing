@@ -1,0 +1,120 @@
+{
+  "title": "HTTPS · TLS 1.3 握手",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "browser",
+      "label": "浏览器",
+      "shape": "rectangle",
+      "color": "blue",
+      "step": 1
+    },
+    {
+      "id": "server",
+      "label": "网站服务器",
+      "shape": "rectangle",
+      "color": "violet",
+      "step": 1
+    },
+    {
+      "id": "verified",
+      "label": "验证证书",
+      "shape": "diamond",
+      "color": "yellow",
+      "step": 3,
+      "kind": "note",
+      "lane": "browser"
+    },
+    {
+      "id": "secure",
+      "label": "加密通信",
+      "shape": "ellipse",
+      "color": "green",
+      "step": 5,
+      "kind": "note",
+      "lane": "server"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_hello",
+      "from": "browser",
+      "to": "server",
+      "label": "ClientHello + 密钥份额",
+      "step": 2
+    },
+    {
+      "id": "e_server_hello",
+      "from": "server",
+      "to": "browser",
+      "label": "ServerHello + 证书",
+      "step": 3
+    },
+    {
+      "id": "e_verify",
+      "from": "browser",
+      "to": "verified",
+      "label": "检查身份",
+      "step": 3
+    },
+    {
+      "id": "e_finished",
+      "from": "browser",
+      "to": "server",
+      "label": "Finished",
+      "step": 4
+    },
+    {
+      "id": "e_secure",
+      "from": "server",
+      "to": "secure",
+      "label": "应用数据",
+      "step": 5
+    }
+  ],
+  "steps": [
+    {
+      "id": 1,
+      "title": "准备安全连接",
+      "narration": "浏览器连接服务器，准备协商加密方式。",
+      "focus": [
+        "browser",
+        "server"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "客户端问候",
+      "narration": "浏览器发送支持的参数和密钥份额。",
+      "focus": [
+        "e_hello"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "服务器回应",
+      "narration": "服务器发送 ServerHello，随后用握手密钥加密证书等消息；浏览器验证证书链与签名。",
+      "focus": [
+        "e_server_hello",
+        "verified"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "完成握手",
+      "narration": "客户端验证服务端 Finished 后发送自己的 Finished，双方确认握手完整性。",
+      "focus": [
+        "e_finished"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "加密传输",
+      "narration": "握手完成后，HTTPS 应用数据通过加密通道传输。",
+      "focus": [
+        "secure"
+      ]
+    }
+  ],
+  "layout": "sequence"
+}

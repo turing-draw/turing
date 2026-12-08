@@ -1,0 +1,22 @@
+{
+  "name": "turing-stream-preview",
+  "main": "worker/stream-index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["enable_request_signal"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist-stream",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*", "/_data", "/_data/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "STREAM_RELAYS", "class_name": "CourseStreamRelay" }]
+  },
+  "migrations": [{ "tag": "stream-relay-v1", "new_sqlite_classes": ["CourseStreamRelay"] }],
+  "vars": {
+    "STREAM_OWNER_ID": "",
+    "STREAM_IDS_JSON": "[]"
+  }
+}

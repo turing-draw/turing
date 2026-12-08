@@ -1,0 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const cli = join(dirname(require.resolve('eslint/package.json')), 'bin/eslint.js');
+const args = process.argv.slice(2);
+const result = spawnSync(process.execPath, ['--require', fileURLToPath(new URL('./eslint-ts6-hook.cjs', import.meta.url)), cli, ...(args.length ? args : ['.'])], { stdio: 'inherit' });
+if (result.error) console.error(result.error.message);
+process.exitCode = result.status ?? 1;

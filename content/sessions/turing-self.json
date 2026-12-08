@@ -1,0 +1,1423 @@
+{
+  "ok": true,
+  "lessonError": null,
+  "linkErrors": [],
+  "sessionId": "turing-self",
+  "title": "拆解图灵：一份图解怎么来到浏览器",
+  "lesson": {
+    "title": "拆解图灵：一份图解怎么来到浏览器",
+    "layout": "flow",
+    "direction": "TB",
+    "rootDirection": "down",
+    "diagrams": [
+      {
+        "id": "module",
+        "title": "图灵总图：发布端 → Worker / Durable Object → 浏览器",
+        "kind": "module"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "t_author",
+        "label": "作者 / AI\n写图解 JSON",
+        "shape": "rectangle",
+        "color": "gray",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "t_file",
+        "label": "session.json\nsessionId + lesson",
+        "shape": "rectangle",
+        "color": "gray",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "--file",
+            "src": "scripts/publish-course-stream.mjs:9"
+          }
+        ]
+      },
+      {
+        "id": "t_cli",
+        "label": "publish-course-stream\n--watch 监听这一个文件",
+        "shape": "rectangle",
+        "color": "green",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "usage",
+            "src": "scripts/publish-course-stream.mjs:9"
+          }
+        ]
+      },
+      {
+        "id": "t_pub",
+        "label": "CourseStreamPublisher\n校验 · 哈希 · 租约 · 控制连接",
+        "shape": "rectangle",
+        "color": "green",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "CourseStreamPublisher",
+            "src": "scripts/lib/course-stream-publisher.mjs:107"
+          },
+          {
+            "code": "normalizedSession",
+            "src": "scripts/lib/course-stream-publisher.mjs:48"
+          }
+        ]
+      },
+      {
+        "id": "t_router",
+        "label": "Worker 路由 /api/streams/:id/*\n白名单 · 同源 · 推送密钥",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "createStreamRelayRouter",
+            "src": "worker/stream-auth.mjs:31"
+          },
+          {
+            "code": "sameKey",
+            "src": "worker/stream-auth.mjs:19"
+          }
+        ]
+      },
+      {
+        "id": "t_do",
+        "label": "CourseStreamRelay（Durable Object）\nepoch/seq · 租约 · 广播",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "CourseStreamRelay",
+            "src": "worker/stream-durable-object.mjs:11"
+          },
+          {
+            "code": "StreamRelayCore",
+            "src": "worker/stream-relay-core.mjs:17"
+          }
+        ]
+      },
+      {
+        "id": "t_store",
+        "label": "DO 存储 retained-course-v1\n最后一份完整图解",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "RETAINED_COURSE_KEY",
+            "src": "worker/stream-durable-object.mjs:6"
+          }
+        ],
+        "takeaway": "作者离线也能打开"
+      },
+      {
+        "id": "t_assets",
+        "label": "静态资源 ASSETS\ndist-stream 单页应用",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "createStreamPreviewHandler",
+            "src": "worker/stream-preview-handler.mjs:10"
+          },
+          {
+            "code": "assets",
+            "src": "wrangler.stream-production.jsonc:10"
+          }
+        ]
+      },
+      {
+        "id": "t_viewer",
+        "label": "实时流接收器 viewer\ncontext → SSE events",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "startCourseStreamViewer",
+            "src": "src/lib/course-stream-viewer.mjs:10"
+          },
+          {
+            "code": "connectCourseStream",
+            "src": "src/lib/course-stream-connection.mjs:12"
+          }
+        ]
+      },
+      {
+        "id": "t_cache",
+        "label": "IndexedDB 图解缓存\n先显示上次内容",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "createCourseCache",
+            "src": "src/lib/course-cache.mjs:10"
+          }
+        ]
+      },
+      {
+        "id": "t_layout",
+        "label": "ELK 分组布局（Web Worker）\n+ 布线修正 fixRoutes",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "prepareLayout",
+            "src": "src/lib/groupLayout.ts:88"
+          },
+          {
+            "code": "elk-worker",
+            "src": "src/lib/groupLayoutCore.ts:122"
+          },
+          {
+            "code": "fixRoutes",
+            "src": "src/lib/routeFix.ts:207"
+          }
+        ]
+      },
+      {
+        "id": "t_lcache",
+        "label": "布局缓存 localStorage\n按内容键，最多 8 份",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "STORE_MAX",
+            "src": "src/lib/groupLayout.ts:52"
+          }
+        ]
+      },
+      {
+        "id": "t_canvas",
+        "label": "Excalidraw 画布\ntoSkeleton 生成手绘元素",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "toSkeleton",
+            "src": "src/lib/toSkeleton.ts:80"
+          }
+        ]
+      },
+      {
+        "id": "t_card",
+        "label": "讲解卡片 + 步骤/子点导航\n高亮 · 镜头 · 方向键",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "onKeyDown",
+            "src": "src/main.tsx:1557"
+          },
+          {
+            "code": "player 高亮规则",
+            "src": "src/lib/player.ts:2"
+          }
+        ]
+      },
+      {
+        "id": "t_main",
+        "label": "GitHub main\n合入即上线",
+        "shape": "rectangle",
+        "color": "yellow",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "t_builds",
+        "label": "Cloudflare Workers Builds\nbuild:stream → versions deploy",
+        "shape": "rectangle",
+        "color": "yellow",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "deploy:stream-production",
+            "src": "package.json:22"
+          },
+          {
+            "code": "versions upload",
+            "src": "scripts/publish-worker-version.mjs:27"
+          }
+        ]
+      },
+      {
+        "id": "t_demo",
+        "label": "demo 页面\n打包的自讲解，同样画图",
+        "shape": "rectangle",
+        "color": "yellow",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "pageContentForHost",
+            "src": "src/lib/hostContent.mjs:5"
+          }
+        ],
+        "takeaway": "不依赖发布端在线"
+      }
+    ],
+    "edges": [
+      {
+        "id": "te_write",
+        "from": "t_author",
+        "to": "t_file",
+        "label": "写入完整 session",
+        "color": "gray",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_read",
+        "from": "t_file",
+        "to": "t_cli",
+        "label": "读取；--watch 时变更即重读",
+        "color": "green",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_sdk",
+        "from": "t_cli",
+        "to": "t_pub",
+        "label": "交给 SDK",
+        "color": "green",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_publish",
+        "from": "t_pub",
+        "to": "t_router",
+        "label": "HTTPS POST publish / lease\nBearer 推送密钥",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "request",
+            "src": "scripts/lib/course-stream-publisher.mjs:171"
+          }
+        ]
+      },
+      {
+        "id": "te_grant",
+        "from": "t_router",
+        "to": "t_do",
+        "label": "重建请求头，写入 grant",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_save",
+        "from": "t_do",
+        "to": "t_store",
+        "label": "保存最后一份完整图解",
+        "color": "blue",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_control",
+        "from": "t_do",
+        "to": "t_pub",
+        "label": "publisher-events：要求补发全量",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "back": true,
+        "refs": [
+          {
+            "code": "snapshot-required",
+            "src": "worker/stream-relay-core.mjs:116"
+          }
+        ]
+      },
+      {
+        "id": "te_page",
+        "from": "t_assets",
+        "to": "t_viewer",
+        "label": "index.html + JS",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_sub",
+        "from": "t_viewer",
+        "to": "t_router",
+        "label": "GET context、events（只读）",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_sse",
+        "from": "t_do",
+        "to": "t_viewer",
+        "label": "SSE：hello · snapshot · patch",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "back": true,
+        "refs": [
+          {
+            "code": "connect",
+            "src": "worker/stream-relay-core.mjs:119"
+          }
+        ]
+      },
+      {
+        "id": "te_cache",
+        "from": "t_viewer",
+        "to": "t_cache",
+        "label": "保存 / 恢复",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_lay",
+        "from": "t_viewer",
+        "to": "t_layout",
+        "label": "新内容交给布局",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_lcache",
+        "from": "t_layout",
+        "to": "t_lcache",
+        "label": "按内容键存取",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_draw",
+        "from": "t_layout",
+        "to": "t_canvas",
+        "label": "坐标 → 手绘元素",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_card",
+        "from": "t_card",
+        "to": "t_canvas",
+        "label": "focus 高亮与镜头",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_push",
+        "from": "t_main",
+        "to": "t_builds",
+        "label": "push main 触发构建",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_deploy",
+        "from": "t_builds",
+        "to": "t_assets",
+        "label": "上传新版本，100% 切流",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_static",
+        "from": "t_assets",
+        "to": "t_demo",
+        "label": "页面已含自讲解",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      }
+    ],
+    "groups": [
+      {
+        "id": "tg_author",
+        "label": "作者机器（本地）",
+        "children": [
+          "t_author",
+          "t_file",
+          "t_cli",
+          "t_pub"
+        ],
+        "color": "green",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 1
+      },
+      {
+        "id": "tg_cf",
+        "label": "Cloudflare Worker：turing-stream-production",
+        "children": [
+          "t_router",
+          "t_do",
+          "t_store",
+          "t_assets"
+        ],
+        "color": "blue",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 2
+      },
+      {
+        "id": "tg_browser",
+        "label": "读者浏览器（实时流如 vllm.turing.cztcode.com）",
+        "children": [
+          "t_viewer",
+          "t_cache",
+          "t_layout",
+          "t_lcache",
+          "t_canvas",
+          "t_card"
+        ],
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 3
+      },
+      {
+        "id": "tg_deploy",
+        "label": "自动部署",
+        "children": [
+          "t_main",
+          "t_builds"
+        ],
+        "color": "yellow",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "band": 2
+      },
+      {
+        "id": "tg_demo",
+        "label": "浏览器：demo.turing.cztcode.com（静态展示）",
+        "children": [
+          "t_demo"
+        ],
+        "color": "yellow",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 3
+      }
+    ],
+    "steps": [
+      {
+        "id": 1,
+        "title": "图解怎么送到你的浏览器？",
+        "narration": "图灵把一份图解文件画成手绘图，配上可以逐步阅读的讲解。这张图展示当前产品的两条路径。\n\n- **静态展示**：[demo 页面](node:t_demo)直接加载随前端打包的自讲解，不需要发布端在线。\n- **实时同步**：[发布端](node:t_pub)把图解发到 [Worker](node:t_router)，[Durable Object](node:t_do)通过 SSE 送到[读者页面](node:t_viewer)。浏览器算好位置，再画出图。\n\n下面按写文件、发布、接收和画图的顺序，逐步拆开看。",
+        "focus": [
+          "tg_author",
+          "tg_cf",
+          "tg_browser",
+          "tg_demo",
+          "t_builds"
+        ],
+        "analysis": "页面按访问域名决定显示打包内容还是实时流。`/api/streams/*` 只看 stream id，和访问域名无关。",
+        "gist": "随网站打包，或通过实时流更新",
+        "kind": "module",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p1_flow",
+            "title": "实时流逐次送来新内容",
+            "text": "作者修改图解文件，发布端推送新内容。Worker 检查请求后交给 Durable Object，再通过 SSE 发给读者。vllm.turing.cztcode.com 使用这条路径。",
+            "gist": "发布端发来更新，浏览器重画",
+            "focus": [
+              "t_file",
+              "t_cli",
+              "t_pub",
+              "t_router",
+              "t_do",
+              "t_viewer",
+              "t_layout",
+              "t_canvas",
+              "te_read",
+              "te_sdk",
+              "te_publish",
+              "te_grant",
+              "te_sse",
+              "te_lay",
+              "te_draw"
+            ]
+          },
+          {
+            "id": "p1_deploy",
+            "title": "demo 的内容随网站一起更新",
+            "text": "demo.turing.cztcode.com 使用 src/static/turing-self.json 中的自讲解。修改这份内容后，需要重新构建和部署产品网站，实时推送不会改动它。",
+            "gist": "打包的 demo 不走实时流",
+            "focus": [
+              "t_main",
+              "t_builds",
+              "t_assets",
+              "t_demo",
+              "te_push",
+              "te_deploy",
+              "te_static"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "一份文件，装下图和讲解",
+        "narration": "[session.json](node:t_file)包含 sessionId 和 lesson。lesson 里放两类内容：\n\n- **图的结构**：节点是方框，连线表示它们的关系，分组把相关内容放在一起。\n- **讲解**：每个步骤有正文，还可以拆成更细的子点。focus 列表指定这一段要看哪些节点、连线或分组。\n\n同一份文件可以放多张图，也可以附上源码链接、术语表和线型图例。",
+        "focus": [
+          "t_author",
+          "t_file"
+        ],
+        "analysis": "图和讲解放在一起，发布端可以一起校验、一起更新。",
+        "gist": "节点、连线、分组，加上步骤和子点",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p2_shape",
+            "title": "方框、箭头和分组一起定义结构",
+            "text": "节点用 id 标识；连线的 from 和 to 指向节点；分组的 children 列出其中的节点或子组。源码引用可以定位到文件和行号。",
+            "more": "字段定义见 `src/lib/types.ts`。",
+            "gist": "每条连线都要有明确的两端",
+            "focus": [
+              "t_file"
+            ]
+          },
+          {
+            "id": "p2_steps",
+            "title": "讲解和高亮范围写在一起",
+            "text": "narration 是步骤正文，points 是更细的子点。每段的 focus 决定高亮哪里，gist 是回看时的一句话要点。",
+            "gist": "一段讲解对应图上的一块",
+            "focus": [
+              "t_file",
+              "t_card"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "发布端读取指定的图解文件",
+        "narration": "[发布命令](node:t_cli)读取 --file 指定的 JSON，把内容交给 [CourseStreamPublisher](node:t_pub)。\n\n- --once 推送后退出。\n- --watch 监听这一个文件，有有效变更就推送完整快照。\n- SDK 校验内容，计算版本哈希，并处理租约和网络请求。SDK 也能供其他 Node 工具直接调用。\n\n远程发布使用 HTTPS。CLI 从指定的环境变量读取推送密钥，不从图解文件里读取。",
+        "focus": [
+          "t_file",
+          "t_cli",
+          "t_pub"
+        ],
+        "analysis": "CLI 负责文件和环境变量，SDK 负责发布。同一个 Node 进程可以创建多个发布实例，对应不同的流。",
+        "gist": "CLI 读文件，SDK 校验并发送",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p3_watch",
+            "title": "监听文件，随改随推",
+            "text": "--watch 让进程保持运行。发布端还连着控制 SSE；服务器要求完整快照时，它会补发内存中的当前图解。连续的文件变更会合并处理。",
+            "gist": "文件变化触发新快照",
+            "focus": [
+              "t_cli",
+              "t_pub"
+            ]
+          },
+          {
+            "id": "p3_hash",
+            "title": "内容哈希就是版本号",
+            "text": "courseRevision 是规范化后的 lesson 的 SHA-256。发布端、服务端和浏览器用同一套计算规则核对内容。",
+            "gist": "版本跟内容走",
+            "focus": [
+              "t_pub"
+            ]
+          },
+          {
+            "id": "p3_key",
+            "title": "密钥只给发布端用",
+            "text": "远程 CLI 通过 --token-env 指定环境变量名，SDK 用请求头发送密钥。读者打开页面不需要这个密钥。",
+            "gist": "读者不需要推送密钥",
+            "focus": [
+              "t_cli",
+              "t_pub",
+              "t_router"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Worker 把请求送到正确的地方",
+        "narration": "[Worker 路由](node:t_router)检查路径、stream id 和请求权限。\n\n- **读者**可以获取 context 并订阅 events，无需推送密钥。\n- **发布端**访问 publish、lease 和 publisher-events 时需要鉴权。\n- context 由 Worker 直接返回；其他获准的流请求转给对应的 [Durable Object](node:t_do)。\n- 页面和脚本由 [ASSETS](node:t_assets)提供，不经过图解中继。",
+        "focus": [
+          "t_router",
+          "t_do",
+          "t_assets"
+        ],
+        "analysis": "API 按 owner 和 stream 区分流。浏览器请求必须同源；原生发布工具可以不带 Origin 头。",
+        "gist": "页面走静态资源，流请求按权限处理",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p4_reader",
+            "title": "读者只拿读权限",
+            "text": "context 返回所属 owner、stream 和权限；events 发送图解更新。公开读者不能取得写权限。",
+            "gist": "公开阅读，鉴权发布",
+            "focus": [
+              "t_router",
+              "t_viewer"
+            ]
+          },
+          {
+            "id": "p4_grant",
+            "title": "转发前重建权限信息",
+            "text": "Worker 不信任客户端传来的内部权限头。它生成 grant，并只保留必要的请求头，再交给 Durable Object。",
+            "gist": "权限由 Worker 确认",
+            "focus": [
+              "t_router",
+              "t_do"
+            ]
+          },
+          {
+            "id": "p4_assets",
+            "title": "网页和脚本走静态资源",
+            "text": "静态资源来自 dist-stream。API 交给流路由，旧的 /_data 路径返回 404。",
+            "gist": "页面与实时流分开处理",
+            "focus": [
+              "t_assets"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "一条流，同时只让一个发布端写",
+        "narration": "每条流对应一个 [CourseStreamRelay](node:t_do)。它维护三类状态：\n\n- **租约**：同一时间只允许一个发布端写入，默认 30 秒，需要续租。\n- **epoch**：实例重启后生成新值，用来区分重启前后的连接。\n- **seq**：新快照、补丁或教学动作被接受时递增，读者据此处理顺序。\n\n读者连接后先收到 hello；如果服务端已有完整图解，接着就发出快照。缺少完整内容时，中继会要求发布端补发。",
+        "focus": [
+          "t_do",
+          "t_pub",
+          "t_viewer"
+        ],
+        "analysis": "这些连接和协调状态放在内存里。最后一份完整图解另存一份，下一步单独看它如何恢复。",
+        "gist": "租约管写入，epoch 和 seq 管顺序",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p5_hello",
+            "title": "先确认连接，再接收图解",
+            "text": "hello 告诉读者当前连接的 epoch 和位置。已有留存图解时，紧接着发 snapshot；没有时，需要等待发布端补发。",
+            "gist": "有完整图解才补发快照",
+            "focus": [
+              "t_do",
+              "t_viewer"
+            ]
+          },
+          {
+            "id": "p5_lease",
+            "title": "写入之前先拿租约",
+            "text": "租约绑定发布端身份；有效期内只有持有者能写。发布端通过 lease 请求续租，新租约必须先提交完整快照。",
+            "gist": "lease 请求负责续租",
+            "focus": [
+              "t_do",
+              "t_pub"
+            ]
+          },
+          {
+            "id": "p5_required",
+            "title": "缺少完整内容就要求补发",
+            "text": "snapshot-required 通过 publisher-events 发给发布端。它不推进 seq，短时间内的重复请求会合并处理。",
+            "gist": "控制连接用来要求快照",
+            "focus": [
+              "t_do",
+              "t_pub"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "作者离线后，还能看最后一版",
+        "narration": "[Durable Object](node:t_do)使用自身的 SQLite 支持存储，在 [retained-course-v1](node:t_store)这个键下保存最后一份校验通过的完整图解。\n\n实例重新启动时会读出它。即使作者的发布端离线，新读者也能收到这一版。这里没有历史版本列表，也不保存读者位置或推送密钥。",
+        "focus": [
+          "t_do",
+          "t_store"
+        ],
+        "analysis": "这是 DO 自己的存储。要回到更早的版本，作者需要重新推送那份旧文件。",
+        "gist": "DO 保存最后一份完整图解",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p6_offline",
+            "title": "服务端送出最后一份完整内容",
+            "text": "服务端读出留存记录，通过同一条 SSE 连接发出快照。作者离线不等于读者可以完全断网，打开网页仍需有页面资源。",
+            "gist": "发布端离线仍可阅读",
+            "focus": [
+              "t_store",
+              "t_do",
+              "t_viewer",
+              "te_sse"
+            ]
+          },
+          {
+            "id": "p6_patch",
+            "title": "补丁先合并，再保存完整内容",
+            "text": "中继把补丁合并到最后一份图解上，校验通过后整份保存。合并或内容哈希校验失败时，服务端清掉留存，仍把这条补丁转发出去；浏览器拒绝无效结果，等待新的完整快照。",
+            "gist": "合并结果也要校验",
+            "focus": [
+              "t_do",
+              "t_store"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "先显示上次内容，再接收更新",
+        "narration": "[实时流页面](node:t_viewer)先从 [IndexedDB](node:t_cache)读取上次缓存的图解，再询问服务端 context、连接 SSE。\n\n缓存按 owner 和 stream 隔离。网络送来的新内容要先通过校验并写入缓存，再应用到页面。写入失败时保留最后有效版本，并显示存储错误；接收更新可能停住。",
+        "focus": [
+          "t_viewer",
+          "t_cache",
+          "t_router"
+        ],
+        "analysis": "缓存能让重新打开页面时先看到旧版。它不保证完全断网时能首次打开网页，也不会在写入失败后自动切成无缓存模式。",
+        "gist": "浏览器用 IndexedDB 缓存这条流",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p7_cache",
+            "title": "不同流的缓存分开存",
+            "text": "记录带 ownerId、streamId 和 courseRevision。增量补丁写入时检查旧版本，避免另一个标签页已经更新后被旧补丁覆盖；完整快照直接写入。",
+            "gist": "旧标签页不能覆盖新版",
+            "focus": [
+              "t_cache"
+            ]
+          },
+          {
+            "id": "p7_limits",
+            "title": "写缓存失败要明确提示",
+            "text": "数据库打开超时、被阻塞或配额不足都会返回错误。页面保留最后有效内容，不能承诺此时还能继续接收新版。",
+            "gist": "保留旧版，提示错误",
+            "focus": [
+              "t_viewer",
+              "t_cache"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "算好位置，再画成手绘图",
+        "narration": "收到图解后，浏览器把结构变成坐标：\n\n1. [ELK](node:t_layout)按分组计算节点位置，通常在 Web Worker 中运行；没有可用的预计算布局时，绘图还有 dagre 布局兜底。\n2. 布线修正检查穿过方框、无关分组或明显绕远的连线，找到合适的改进才替换。\n3. [布局缓存](node:t_lcache)按内容键复用有效结果，避免重复计算。\n4. toSkeleton 把坐标变成 [Excalidraw 元素](node:t_canvas)。",
+        "focus": [
+          "t_layout",
+          "t_lcache",
+          "t_canvas"
+        ],
+        "analysis": "ELK 通常在后台线程算位置，布线修正仍在主线程运行，所以绘图并不全在后台。",
+        "gist": "ELK 排版，修正连线，Excalidraw 绘制",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p8_elk",
+            "title": "先排分组，再排节点",
+            "text": "ELK 逐层处理嵌套分组，组内方向可以单独指定。没有预计算的布局时，绘图使用 dagre 兜底。",
+            "gist": "分组也参与布局",
+            "focus": [
+              "t_layout"
+            ]
+          },
+          {
+            "id": "p8_route",
+            "title": "修正挡住方框的线",
+            "text": "布线修正综合考虑长度、拐弯、交叉和重叠。它会改进不合适的路径，但不保证所有交叉都能消除。",
+            "gist": "优先让关系看得清楚",
+            "focus": [
+              "t_layout"
+            ]
+          },
+          {
+            "id": "p8_cache",
+            "title": "缓存有效时才复用布局",
+            "text": "localStorage 最多保存 8 份布局，另有最多 24 份内存缓存。内容键或结构校验不通过、记录被淘汰或存储不可用时，仍要重算。",
+            "gist": "命中才复用，否则重算",
+            "focus": [
+              "t_layout",
+              "t_lcache"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "点一个节点，就看它的讲解",
+        "narration": "读者可以按步骤看，也可以直接点图里的节点。[讲解卡片](node:t_card)显示相关正文，[画布](node:t_canvas)高亮相应范围。\n\nfocus 决定要强调哪里；切换时镜头移动到对应区域。← → 切步骤，↑ ↓ 切子点。若选中了画布元素，方向键保留给画布操作；输入框和菜单也保留自己的按键行为。",
+        "focus": [
+          "t_canvas",
+          "t_card"
+        ],
+        "analysis": "高亮只改元素自己的描边或底色，不往图里加东西。焦点覆盖当前图 80% 以上时不高亮，因为这时整张图都算重点。",
+        "gist": "步骤、子点和画布一起切换",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p9_focus",
+            "title": "讲解指向相关的节点和连线",
+            "text": "focus 可以包含节点、连线和分组。选中一个分组时包含它的后代；两端都在焦点内的连线也会一起强调。",
+            "gist": "正文与图上的范围对应",
+            "focus": [
+              "t_card",
+              "t_canvas"
+            ]
+          },
+          {
+            "id": "p9_keys",
+            "title": "用方向键换步和子点",
+            "text": "← → 换步骤，↑ ↓ 换子点。产品先捕获键盘事件，但输入框、菜单和选中画布元素时不抢走它们的方向键。",
+            "gist": "方向键也能导航",
+            "focus": [
+              "t_card"
+            ]
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "网站更新和图解推送分开发布",
+        "narration": "[GitHub main](node:t_main)合入代码后，[Workers Builds](node:t_builds)构建并发布产品网站。\n\n- build:stream 生成静态资源，其中包含 demo 使用的自讲解 JSON。\n- 部署脚本上传新版本，再将流量全部切到新版本。\n- [ASSETS](node:t_assets)向浏览器提供新的网站代码。\n\n实时流里的图解由发布端单独推送，改内容不用等网站重新部署。",
+        "focus": [
+          "t_main",
+          "t_builds",
+          "t_assets",
+          "t_demo"
+        ],
+        "analysis": "这是产品站 demo.turing.cztcode.com 的发布流程。官网 turing.cztcode.com 是另一个 Worker，首页嵌入的正是这个 demo。",
+        "gist": "合入 main 发布网站，推送更新实时流",
+        "kind": "detail",
+        "diagram": "module",
+        "points": [
+          {
+            "id": "p10_assets",
+            "title": "静态资源可以缓存，网页允许嵌入",
+            "text": "/assets/* 和 Excalidraw 资源设一年 immutable 缓存。当前产品不发送 X-Frame-Options 或 CSP frame-ancestors，允许其他网站用 iframe 嵌入。",
+            "gist": "当前产品允许 iframe 嵌入",
+            "focus": [
+              "t_assets"
+            ]
+          },
+          {
+            "id": "p10_secret",
+            "title": "发布密钥单独配置",
+            "text": "Worker 从 secret 配置读取推送密钥。读者页面不需要它；更新图解也不需要修改网站代码。",
+            "gist": "发布权限与阅读分开",
+            "focus": [
+              "t_builds",
+              "t_router"
+            ]
+          }
+        ]
+      }
+    ],
+    "legend": [
+      {
+        "style": "dashed",
+        "color": "red",
+        "label": "跨进程 / 跨服务交接"
+      },
+      {
+        "style": "solid",
+        "color": "green",
+        "label": "作者机器内部"
+      },
+      {
+        "style": "solid",
+        "color": "violet",
+        "label": "浏览器内部"
+      },
+      {
+        "style": "solid",
+        "color": "yellow",
+        "label": "代码与静态内容部署"
+      }
+    ],
+    "sourceRepo": {
+      "owner": "CZT0",
+      "repo": "turing",
+      "commit": "d197a51d4297b9478b1b95d0a1d31728d92988b4"
+    }
+  },
+  "steps": [
+    {
+      "id": 1,
+      "title": "图解怎么送到你的浏览器？",
+      "narration": "图灵把一份图解文件画成手绘图，配上可以逐步阅读的讲解。这张图展示当前产品的两条路径。\n\n- **静态展示**：[demo 页面](node:t_demo)直接加载随前端打包的自讲解，不需要发布端在线。\n- **实时同步**：[发布端](node:t_pub)把图解发到 [Worker](node:t_router)，[Durable Object](node:t_do)通过 SSE 送到[读者页面](node:t_viewer)。浏览器算好位置，再画出图。\n\n下面按写文件、发布、接收和画图的顺序，逐步拆开看。",
+      "focus": [
+        "tg_author",
+        "tg_cf",
+        "tg_browser",
+        "tg_demo",
+        "t_builds"
+      ],
+      "analysis": "页面按访问域名决定显示打包内容还是实时流。`/api/streams/*` 只看 stream id，和访问域名无关。",
+      "gist": "随网站打包，或通过实时流更新",
+      "kind": "module",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p1_flow",
+          "title": "实时流逐次送来新内容",
+          "text": "作者修改图解文件，发布端推送新内容。Worker 检查请求后交给 Durable Object，再通过 SSE 发给读者。vllm.turing.cztcode.com 使用这条路径。",
+          "gist": "发布端发来更新，浏览器重画",
+          "focus": [
+            "t_file",
+            "t_cli",
+            "t_pub",
+            "t_router",
+            "t_do",
+            "t_viewer",
+            "t_layout",
+            "t_canvas",
+            "te_read",
+            "te_sdk",
+            "te_publish",
+            "te_grant",
+            "te_sse",
+            "te_lay",
+            "te_draw"
+          ]
+        },
+        {
+          "id": "p1_deploy",
+          "title": "demo 的内容随网站一起更新",
+          "text": "demo.turing.cztcode.com 使用 src/static/turing-self.json 中的自讲解。修改这份内容后，需要重新构建和部署产品网站，实时推送不会改动它。",
+          "gist": "打包的 demo 不走实时流",
+          "focus": [
+            "t_main",
+            "t_builds",
+            "t_assets",
+            "t_demo",
+            "te_push",
+            "te_deploy",
+            "te_static"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "一份文件，装下图和讲解",
+      "narration": "[session.json](node:t_file)包含 sessionId 和 lesson。lesson 里放两类内容：\n\n- **图的结构**：节点是方框，连线表示它们的关系，分组把相关内容放在一起。\n- **讲解**：每个步骤有正文，还可以拆成更细的子点。focus 列表指定这一段要看哪些节点、连线或分组。\n\n同一份文件可以放多张图，也可以附上源码链接、术语表和线型图例。",
+      "focus": [
+        "t_author",
+        "t_file"
+      ],
+      "analysis": "图和讲解放在一起，发布端可以一起校验、一起更新。",
+      "gist": "节点、连线、分组，加上步骤和子点",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p2_shape",
+          "title": "方框、箭头和分组一起定义结构",
+          "text": "节点用 id 标识；连线的 from 和 to 指向节点；分组的 children 列出其中的节点或子组。源码引用可以定位到文件和行号。",
+          "more": "字段定义见 `src/lib/types.ts`。",
+          "gist": "每条连线都要有明确的两端",
+          "focus": [
+            "t_file"
+          ]
+        },
+        {
+          "id": "p2_steps",
+          "title": "讲解和高亮范围写在一起",
+          "text": "narration 是步骤正文，points 是更细的子点。每段的 focus 决定高亮哪里，gist 是回看时的一句话要点。",
+          "gist": "一段讲解对应图上的一块",
+          "focus": [
+            "t_file",
+            "t_card"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "发布端读取指定的图解文件",
+      "narration": "[发布命令](node:t_cli)读取 --file 指定的 JSON，把内容交给 [CourseStreamPublisher](node:t_pub)。\n\n- --once 推送后退出。\n- --watch 监听这一个文件，有有效变更就推送完整快照。\n- SDK 校验内容，计算版本哈希，并处理租约和网络请求。SDK 也能供其他 Node 工具直接调用。\n\n远程发布使用 HTTPS。CLI 从指定的环境变量读取推送密钥，不从图解文件里读取。",
+      "focus": [
+        "t_file",
+        "t_cli",
+        "t_pub"
+      ],
+      "analysis": "CLI 负责文件和环境变量，SDK 负责发布。同一个 Node 进程可以创建多个发布实例，对应不同的流。",
+      "gist": "CLI 读文件，SDK 校验并发送",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p3_watch",
+          "title": "监听文件，随改随推",
+          "text": "--watch 让进程保持运行。发布端还连着控制 SSE；服务器要求完整快照时，它会补发内存中的当前图解。连续的文件变更会合并处理。",
+          "gist": "文件变化触发新快照",
+          "focus": [
+            "t_cli",
+            "t_pub"
+          ]
+        },
+        {
+          "id": "p3_hash",
+          "title": "内容哈希就是版本号",
+          "text": "courseRevision 是规范化后的 lesson 的 SHA-256。发布端、服务端和浏览器用同一套计算规则核对内容。",
+          "gist": "版本跟内容走",
+          "focus": [
+            "t_pub"
+          ]
+        },
+        {
+          "id": "p3_key",
+          "title": "密钥只给发布端用",
+          "text": "远程 CLI 通过 --token-env 指定环境变量名，SDK 用请求头发送密钥。读者打开页面不需要这个密钥。",
+          "gist": "读者不需要推送密钥",
+          "focus": [
+            "t_cli",
+            "t_pub",
+            "t_router"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Worker 把请求送到正确的地方",
+      "narration": "[Worker 路由](node:t_router)检查路径、stream id 和请求权限。\n\n- **读者**可以获取 context 并订阅 events，无需推送密钥。\n- **发布端**访问 publish、lease 和 publisher-events 时需要鉴权。\n- context 由 Worker 直接返回；其他获准的流请求转给对应的 [Durable Object](node:t_do)。\n- 页面和脚本由 [ASSETS](node:t_assets)提供，不经过图解中继。",
+      "focus": [
+        "t_router",
+        "t_do",
+        "t_assets"
+      ],
+      "analysis": "API 按 owner 和 stream 区分流。浏览器请求必须同源；原生发布工具可以不带 Origin 头。",
+      "gist": "页面走静态资源，流请求按权限处理",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p4_reader",
+          "title": "读者只拿读权限",
+          "text": "context 返回所属 owner、stream 和权限；events 发送图解更新。公开读者不能取得写权限。",
+          "gist": "公开阅读，鉴权发布",
+          "focus": [
+            "t_router",
+            "t_viewer"
+          ]
+        },
+        {
+          "id": "p4_grant",
+          "title": "转发前重建权限信息",
+          "text": "Worker 不信任客户端传来的内部权限头。它生成 grant，并只保留必要的请求头，再交给 Durable Object。",
+          "gist": "权限由 Worker 确认",
+          "focus": [
+            "t_router",
+            "t_do"
+          ]
+        },
+        {
+          "id": "p4_assets",
+          "title": "网页和脚本走静态资源",
+          "text": "静态资源来自 dist-stream。API 交给流路由，旧的 /_data 路径返回 404。",
+          "gist": "页面与实时流分开处理",
+          "focus": [
+            "t_assets"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "一条流，同时只让一个发布端写",
+      "narration": "每条流对应一个 [CourseStreamRelay](node:t_do)。它维护三类状态：\n\n- **租约**：同一时间只允许一个发布端写入，默认 30 秒，需要续租。\n- **epoch**：实例重启后生成新值，用来区分重启前后的连接。\n- **seq**：新快照、补丁或教学动作被接受时递增，读者据此处理顺序。\n\n读者连接后先收到 hello；如果服务端已有完整图解，接着就发出快照。缺少完整内容时，中继会要求发布端补发。",
+      "focus": [
+        "t_do",
+        "t_pub",
+        "t_viewer"
+      ],
+      "analysis": "这些连接和协调状态放在内存里。最后一份完整图解另存一份，下一步单独看它如何恢复。",
+      "gist": "租约管写入，epoch 和 seq 管顺序",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p5_hello",
+          "title": "先确认连接，再接收图解",
+          "text": "hello 告诉读者当前连接的 epoch 和位置。已有留存图解时，紧接着发 snapshot；没有时，需要等待发布端补发。",
+          "gist": "有完整图解才补发快照",
+          "focus": [
+            "t_do",
+            "t_viewer"
+          ]
+        },
+        {
+          "id": "p5_lease",
+          "title": "写入之前先拿租约",
+          "text": "租约绑定发布端身份；有效期内只有持有者能写。发布端通过 lease 请求续租，新租约必须先提交完整快照。",
+          "gist": "lease 请求负责续租",
+          "focus": [
+            "t_do",
+            "t_pub"
+          ]
+        },
+        {
+          "id": "p5_required",
+          "title": "缺少完整内容就要求补发",
+          "text": "snapshot-required 通过 publisher-events 发给发布端。它不推进 seq，短时间内的重复请求会合并处理。",
+          "gist": "控制连接用来要求快照",
+          "focus": [
+            "t_do",
+            "t_pub"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "作者离线后，还能看最后一版",
+      "narration": "[Durable Object](node:t_do)使用自身的 SQLite 支持存储，在 [retained-course-v1](node:t_store)这个键下保存最后一份校验通过的完整图解。\n\n实例重新启动时会读出它。即使作者的发布端离线，新读者也能收到这一版。这里没有历史版本列表，也不保存读者位置或推送密钥。",
+      "focus": [
+        "t_do",
+        "t_store"
+      ],
+      "analysis": "这是 DO 自己的存储。要回到更早的版本，作者需要重新推送那份旧文件。",
+      "gist": "DO 保存最后一份完整图解",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p6_offline",
+          "title": "服务端送出最后一份完整内容",
+          "text": "服务端读出留存记录，通过同一条 SSE 连接发出快照。作者离线不等于读者可以完全断网，打开网页仍需有页面资源。",
+          "gist": "发布端离线仍可阅读",
+          "focus": [
+            "t_store",
+            "t_do",
+            "t_viewer",
+            "te_sse"
+          ]
+        },
+        {
+          "id": "p6_patch",
+          "title": "补丁先合并，再保存完整内容",
+          "text": "中继把补丁合并到最后一份图解上，校验通过后整份保存。合并或内容哈希校验失败时，服务端清掉留存，仍把这条补丁转发出去；浏览器拒绝无效结果，等待新的完整快照。",
+          "gist": "合并结果也要校验",
+          "focus": [
+            "t_do",
+            "t_store"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "先显示上次内容，再接收更新",
+      "narration": "[实时流页面](node:t_viewer)先从 [IndexedDB](node:t_cache)读取上次缓存的图解，再询问服务端 context、连接 SSE。\n\n缓存按 owner 和 stream 隔离。网络送来的新内容要先通过校验并写入缓存，再应用到页面。写入失败时保留最后有效版本，并显示存储错误；接收更新可能停住。",
+      "focus": [
+        "t_viewer",
+        "t_cache",
+        "t_router"
+      ],
+      "analysis": "缓存能让重新打开页面时先看到旧版。它不保证完全断网时能首次打开网页，也不会在写入失败后自动切成无缓存模式。",
+      "gist": "浏览器用 IndexedDB 缓存这条流",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p7_cache",
+          "title": "不同流的缓存分开存",
+          "text": "记录带 ownerId、streamId 和 courseRevision。增量补丁写入时检查旧版本，避免另一个标签页已经更新后被旧补丁覆盖；完整快照直接写入。",
+          "gist": "旧标签页不能覆盖新版",
+          "focus": [
+            "t_cache"
+          ]
+        },
+        {
+          "id": "p7_limits",
+          "title": "写缓存失败要明确提示",
+          "text": "数据库打开超时、被阻塞或配额不足都会返回错误。页面保留最后有效内容，不能承诺此时还能继续接收新版。",
+          "gist": "保留旧版，提示错误",
+          "focus": [
+            "t_viewer",
+            "t_cache"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "算好位置，再画成手绘图",
+      "narration": "收到图解后，浏览器把结构变成坐标：\n\n1. [ELK](node:t_layout)按分组计算节点位置，通常在 Web Worker 中运行；没有可用的预计算布局时，绘图还有 dagre 布局兜底。\n2. 布线修正检查穿过方框、无关分组或明显绕远的连线，找到合适的改进才替换。\n3. [布局缓存](node:t_lcache)按内容键复用有效结果，避免重复计算。\n4. toSkeleton 把坐标变成 [Excalidraw 元素](node:t_canvas)。",
+      "focus": [
+        "t_layout",
+        "t_lcache",
+        "t_canvas"
+      ],
+      "analysis": "ELK 通常在后台线程算位置，布线修正仍在主线程运行，所以绘图并不全在后台。",
+      "gist": "ELK 排版，修正连线，Excalidraw 绘制",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p8_elk",
+          "title": "先排分组，再排节点",
+          "text": "ELK 逐层处理嵌套分组，组内方向可以单独指定。没有预计算的布局时，绘图使用 dagre 兜底。",
+          "gist": "分组也参与布局",
+          "focus": [
+            "t_layout"
+          ]
+        },
+        {
+          "id": "p8_route",
+          "title": "修正挡住方框的线",
+          "text": "布线修正综合考虑长度、拐弯、交叉和重叠。它会改进不合适的路径，但不保证所有交叉都能消除。",
+          "gist": "优先让关系看得清楚",
+          "focus": [
+            "t_layout"
+          ]
+        },
+        {
+          "id": "p8_cache",
+          "title": "缓存有效时才复用布局",
+          "text": "localStorage 最多保存 8 份布局，另有最多 24 份内存缓存。内容键或结构校验不通过、记录被淘汰或存储不可用时，仍要重算。",
+          "gist": "命中才复用，否则重算",
+          "focus": [
+            "t_layout",
+            "t_lcache"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "点一个节点，就看它的讲解",
+      "narration": "读者可以按步骤看，也可以直接点图里的节点。[讲解卡片](node:t_card)显示相关正文，[画布](node:t_canvas)高亮相应范围。\n\nfocus 决定要强调哪里；切换时镜头移动到对应区域。← → 切步骤，↑ ↓ 切子点。若选中了画布元素，方向键保留给画布操作；输入框和菜单也保留自己的按键行为。",
+      "focus": [
+        "t_canvas",
+        "t_card"
+      ],
+      "analysis": "高亮只改元素自己的描边或底色，不往图里加东西。焦点覆盖当前图 80% 以上时不高亮，因为这时整张图都算重点。",
+      "gist": "步骤、子点和画布一起切换",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p9_focus",
+          "title": "讲解指向相关的节点和连线",
+          "text": "focus 可以包含节点、连线和分组。选中一个分组时包含它的后代；两端都在焦点内的连线也会一起强调。",
+          "gist": "正文与图上的范围对应",
+          "focus": [
+            "t_card",
+            "t_canvas"
+          ]
+        },
+        {
+          "id": "p9_keys",
+          "title": "用方向键换步和子点",
+          "text": "← → 换步骤，↑ ↓ 换子点。产品先捕获键盘事件，但输入框、菜单和选中画布元素时不抢走它们的方向键。",
+          "gist": "方向键也能导航",
+          "focus": [
+            "t_card"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "网站更新和图解推送分开发布",
+      "narration": "[GitHub main](node:t_main)合入代码后，[Workers Builds](node:t_builds)构建并发布产品网站。\n\n- build:stream 生成静态资源，其中包含 demo 使用的自讲解 JSON。\n- 部署脚本上传新版本，再将流量全部切到新版本。\n- [ASSETS](node:t_assets)向浏览器提供新的网站代码。\n\n实时流里的图解由发布端单独推送，改内容不用等网站重新部署。",
+      "focus": [
+        "t_main",
+        "t_builds",
+        "t_assets",
+        "t_demo"
+      ],
+      "analysis": "这是产品站 demo.turing.cztcode.com 的发布流程。官网 turing.cztcode.com 是另一个 Worker，首页嵌入的正是这个 demo。",
+      "gist": "合入 main 发布网站，推送更新实时流",
+      "kind": "detail",
+      "diagram": "module",
+      "points": [
+        {
+          "id": "p10_assets",
+          "title": "静态资源可以缓存，网页允许嵌入",
+          "text": "/assets/* 和 Excalidraw 资源设一年 immutable 缓存。当前产品不发送 X-Frame-Options 或 CSP frame-ancestors，允许其他网站用 iframe 嵌入。",
+          "gist": "当前产品允许 iframe 嵌入",
+          "focus": [
+            "t_assets"
+          ]
+        },
+        {
+          "id": "p10_secret",
+          "title": "发布密钥单独配置",
+          "text": "Worker 从 secret 配置读取推送密钥。读者页面不需要它；更新图解也不需要修改网站代码。",
+          "gist": "发布权限与阅读分开",
+          "focus": [
+            "t_builds",
+            "t_router"
+          ]
+        }
+      ]
+    }
+  ],
+  "snapshot": null,
+  "updatedAt": "2026-11-25T15:06:12.836Z"
+}

@@ -1,0 +1,21 @@
+// 调试用：把某张图的布局画成 SVG（最绕的边标红）：node scripts/edge-svg.mjs 会话.json 图id 输出.svg
+import { readFile, writeFile } from 'node:fs/promises';
+import { computeGroupLayout } from '../src/lib/groupLayoutCore.ts';
+import { diagramLesson, validateLesson } from '../src/lib/lesson.mjs';
+import { measure } from './edge-metrics.mjs';
+const [file, dia, out] = process.argv.slice(2);
+const input = JSON.parse(await readFile(file, 'utf8'));
+const sub = diagramLesson(validateLesson(input.lesson ?? input), dia);
+const L = await computeGroupLayout(sub);
+const worst = new Set(measure(sub, L).worst.map(w => w.id));
+const bx = [...Object.values(L.nodes), ...Object.values(L.groups)];
+const x0 = Math.min(...bx.map(b => b.x)) - 50, y0 = Math.min(...bx.map(b => b.y)) - 50;
+const W = Math.max(...bx.map(b => b.x + b.width)) - x0 + 50, H = Math.max(...bx.map(b => b.y + b.height)) - y0 + 50;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${W} ${H}" width="${Math.round(W / 4)}" height="${Math.round(H / 4)}" style="background:#fff">`;
+for (const [id, g] of Object.entries(L.groups).sort((a, b) => a[1].depth - b[1].depth)) s += `<rect x="${g.x}" y="${g.y}" width="${g.width}" height="${g.height}" fill="rgba(80,80,200,0.06)" stroke="#88a" stroke-width="3"/><text x="${g.x + 8}" y="${g.y + 28}" font-size="22" fill="#557">${esc(sub.groups.find(x => x.id === id)?.label || id)}</text>`;
+for (const [id, n] of Object.entries(L.nodes)) s += `<rect x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}" fill="#fff" stroke="#333" stroke-width="3"/><text x="${n.x + 6}" y="${n.y + 28}" font-size="20">${esc(id)}</text>`;
+for (const [id, e] of Object.entries(L.edges)) s += `<polyline points="${e.points.map(p => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="${worst.has(id) ? '#e00' : '#4a4'}" stroke-width="${worst.has(id) ? 6 : 3}"/>`;
+s += '</svg>';
+await writeFile(out, s);
+await writeFile(out.replace(/\.svg$/, ".json"), JSON.stringify({ L, worst: [...worst], labels: Object.fromEntries((sub.groups || []).map(g => [g.id, g.label || g.id])) }));

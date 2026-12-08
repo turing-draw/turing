@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readingSequence, readingNeighbors, subpointNeighbors, stepItems, stepItemNeighbors, stepEntry } from '../src/lib/learningNav.mjs';
+const steps = [{id:3,points:[{id:'a'}, {id:'map',role:'overview'}, {id:'b'}]}, {id:4}, {id:5,points:[{id:'c'}]}];
+assert.deepEqual(readingSequence(steps).map(x=>[x.stepId,x.pointId]), [[3,null],[3,'a'],[3,'b'],[4,null],[5,null],[5,'c']]);
+assert.equal(readingNeighbors(steps,3,null).previous,null);
+assert.equal(readingNeighbors(steps,3,'a').previous.label,'第 3 步概览');
+assert.equal(readingNeighbors(steps,3,'b').next.label,'第 4 步概览');
+assert.equal(readingNeighbors(steps,4,null).previous.pointId,'b');
+assert.equal(readingNeighbors(steps,5,'c').next,null);
+assert.equal(readingNeighbors(steps,3,'map').next.pointId,'a');
+console.log('PASS learning sequence: overview, subpoints, empty chapters, explicit boundaries');
+
+assert.deepEqual(subpointNeighbors(steps, 3, null), {previous:null,next:{stepId:3,pointId:'a',label:'子点 3.1'}});
+assert.equal(subpointNeighbors(steps,3,'map').next.pointId,'a');
+assert.equal(subpointNeighbors(steps,3,'a').previous,null);
+assert.equal(subpointNeighbors(steps,3,'a').next.pointId,'b');
+assert.equal(subpointNeighbors(steps,3,'b').next,null);
+assert.equal(subpointNeighbors(steps,3,'b').previous.pointId,'a');
+assert.deepEqual(subpointNeighbors(steps,4,null),{previous:null,next:null});
+assert.deepEqual(subpointNeighbors(steps,5,'c'),{previous:null,next:null});
+assert.deepEqual(subpointNeighbors(steps,99,null),{previous:null,next:null});
+console.log('PASS subpoint arrows: ordinary points only, overview entry, no chapter crossing');
+
+assert.deepEqual(stepItems(steps, 3).map(i => i.pointId), ['a', 'b']);
+assert.equal(stepEntry(steps, 3).pointId, 'a');
+assert.equal(stepEntry(steps, 4).pointId, null);
+assert.equal(stepItemNeighbors(steps, 3, null).previous, null);
+assert.equal(stepItemNeighbors(steps, 3, null).next.pointId, 'a');
+assert.equal(stepItemNeighbors(steps, 3, 'a').previous, null);
+assert.equal(stepItemNeighbors(steps, 3, 'b').next, null);
+assert.equal(stepItemNeighbors(steps, 3, 'b').previous.pointId, 'a');
+assert.equal(stepItemNeighbors(steps, 4, null).next, null);

@@ -1,0 +1,14 @@
+{
+  "name": "图灵 Turing",
+  "short_name": "Turing",
+  "description": "图灵是一块画板，用来拆解复杂结构，并按步骤演示。基于 Excalidraw。",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfaf6",
+  "theme_color": "#355a46"
+}

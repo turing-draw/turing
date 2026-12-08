@@ -1,0 +1,23 @@
+import type { Locale } from "./i18n.mjs";
+import type {Lesson, Op, LessonDiagram, LessonStep, LessonPoint, LessonFrame} from './types';
+export function checkFrames(frames: unknown, at?: string, ids?: Set<string>): LessonFrame[] | undefined;
+export function validateLesson(input: unknown): Lesson;
+export function checkNoteText(value: unknown, limit: number, at: string): string | undefined;
+export function checkEdgeSeq(value: unknown, at?: string): Lesson['edges'][number]['seq'];
+export function applyOps(input: Lesson, ops: Op[]): Lesson;
+export function stepKind(step: { kind?: string; title?: string } | undefined): 'module' | 'detail';
+export function isOverviewPoint(p: { role?: string; title?: string } | undefined): boolean;
+export function plainTitle(title: string | undefined): string;
+export function displayTitle(title: string | undefined): string;
+export function parseNodeLinks(md: string): { text: string; ids: string[] }[];
+export function pointContent(point: { text?: string; more?: string }): { text: string; more: string | undefined };
+export function stripTitleEcho(title: string | undefined, text: string): string;
+export function readerPointContent(point: { title?: string; text?: string; more?: string }): { text: string; more: string | undefined };
+export function parseTermLinks(md: string): { text: string; id: string }[];
+
+export function lessonDiagrams(lesson: Lesson, locale?: Locale): LessonDiagram[];
+export function compactDiagramLabels(diagrams: readonly { kind?: string; short?: string }[], locale?: Locale): string[];
+export function elementDiagrams(lesson: Lesson): Map<string, string>;
+export function stepDiagram(lesson: Lesson, step?: LessonStep, point?: LessonPoint, elementIndex?: Map<string, string>): string;
+export function diagramLesson(lesson: Lesson, diagramId?: string): Lesson;
+export function checkDiagrams(lesson: Lesson): void;

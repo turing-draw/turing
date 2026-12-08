@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkFrames, checkPoints, sanitizePoints, validateLesson, nodeLinkErrors, termLinkErrors } from '../src/lib/lesson.mjs';
+const frame={id:'first',title:'得到输入',text:'[输入](node:a)产生结果。',focus:['a'],anchor:'a'};
+const point={id:'p',title:'一点',text:'正文',focus:['a'],frames:[frame]};
+assert.deepEqual(checkFrames(undefined),undefined);
+for(const invalid of [[],{},[frame,frame],[{...frame,text:''}],[{...frame,focus:[]}],[{...frame,anchor:'other'}]]) assert.throws(()=>checkFrames(invalid));
+assert.deepEqual(checkPoints([point])[0].frames,[frame]);
+assert.deepEqual(sanitizePoints([point],new Set(['a']))[0].frames,[frame]);
+assert.throws(()=>sanitizePoints([point],new Set()),/focus/,'不能悄悄丢弃必需对象');
+const lesson={title:'l',nodes:[{id:'a',label:'A'}],edges:[],steps:[{id:1,title:'s',points:[point]}]};
+assert.deepEqual(validateLesson(lesson).steps[0].points[0].frames,[frame]);
+assert.deepEqual(validateLesson({...lesson,steps:[{...lesson.steps[0],frames:[frame]}]}).steps[0].frames,[frame],'概览与子点各自保存分镜');
+for (const node of [{id:'a',label:'图例',kind:'note'}, {id:'a',label:'课程范围',kind:'note'}, {id:'a',label:'旁注',kind:'note',role:'scope'}]) assert.throws(()=>validateLesson({...lesson,nodes:[node]}),/可视投影/);
+
+assert.throws(()=>validateLesson({...lesson,groups:[{id:'g',children:['a']}],steps:[{id:1,points:[{...point,frames:[{...frame,focus:['g'],anchor:'g'}]}]}]}),/必须是节点/);
+assert.match(nodeLinkErrors({...lesson,steps:[{id:1,points:[{...point,frames:[{...frame,text:'[缺失](node:missing)'}]}]}]})[0],/分镜 first.*missing/);
+assert.match(termLinkErrors({...lesson,steps:[{id:1,points:[{...point,frames:[{...frame,text:'[术语](term:missing)'}]}]}]})[0],/分镜 first.*missing/);
+const cross={...lesson,diagrams:[{id:'one',title:'一'},{id:'two',title:'二'}],nodes:[{id:'a',label:'A',diagram:'one'},{id:'b',label:'B',diagram:'two'}],steps:[{id:1,points:[{...point,frames:[{...frame,focus:['a','b']}]}]}]};
+assert.throws(()=>validateLesson(cross),/不可跨图/);
+const run=await mkdtemp(join(tmpdir(),'semantic-frames-'));
+try{process.env.RUN_DIR=run;process.env.TURING_CLOUD_SYNC='0';
+ const {createSession,pushStep,getCurrentSession}=await import('../server/session.mjs');
+ await createSession('语义分镜',{test:true});
+ await pushStep({narration:{title:'s',text:'',points:[point],frames:[frame]},ops:[{op:'add',node:{id:'a',label:'A'}}]});
+ assert.deepEqual((await getCurrentSession()).lesson.steps[0].points[0].frames,[frame]);
+ assert.deepEqual((await getCurrentSession()).lesson.steps[0].frames,[frame]);
+ await assert.rejects(()=>pushStep({narration:{title:'bad',text:'',points:[{...point,frames:[]}]},ops:[]}),/语义分镜/);
+ assert.equal((await getCurrentSession()).lesson.steps.length,1);
+}finally{await rm(run,{recursive:true,force:true});}
+console.log('PASS semantic-frames: strict schema, ID/diagram/link validation, push/disk round trip and legacy omission');

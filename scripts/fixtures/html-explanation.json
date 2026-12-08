@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "test": true,
+  "sessionId": "html-explanation-fixture",
+  "updatedAt": "2026-11-13T14:27:00.000Z",
+  "title": "HTML 讲解示例",
+  "lesson": {
+    "title": "HTML 讲解示例",
+    "direction": "LR",
+    "nodes": [
+      {"id":"input","label":"输入","shape":"rectangle","step":1},
+      {"id":"output","label":"输出","shape":"rectangle","step":1}
+    ],
+    "edges": [{"id":"transfer","from":"input","to":"output","label":"传递","step":1}],
+    "groups": [],
+    "glossary": {"message":{"title":"消息","md":"这里的消息是从输入传到输出的数据。"}},
+    "steps": [
+      {
+        "id":1,"title":"输入与输出","narration":"数据从[输入](node:input)传到[输出](node:output)。[消息](term:message)是传递的数据。","focus":["input"],
+        "html":"<!doctype html><html><head><style>@keyframes travel{to{transform:translateX(100px)}}.dot{width:16px;height:16px;background:var(--turing-accent);border-radius:50%;animation:travel 2s infinite alternate}</style></head><body><h3>消息传递</h3><div class=dot></div><p><button data-node=output>定位输出</button> <button data-term=message>解释消息</button></p><button id=grow>展开示例</button><div id=extra></div><script>document.querySelector('#grow').onclick=()=>{document.querySelector('#extra').style.height='1600px'};document.body.dataset.executed='yes';</script></body></html>",
+        "html_en":"<!doctype html><html><body><h3>Message transfer</h3><button data-node=output>Locate output</button> <button data-term=message>Explain message</button></body></html>",
+        "points":[
+          {"id":"send","title":"发送消息","text":"发送方提供消息。","focus":["input"],"html":"<!doctype html><html><body><button data-node=input>定位输入</button><p>子点 HTML</p></body></html>"},
+          {"id":"receive","title":"接收消息","text":"接收方处理消息。","focus":["output"],"html":"<!doctype html><html><body><p>接收消息 HTML</p></body></html>"}
+        ]
+      },
+      {"id":2,"title":"结束","narration":"普通 Markdown 讲解保持可用。","focus":["output"]}
+    ]
+  }
+}

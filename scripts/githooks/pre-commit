@@ -1,0 +1,7 @@
+#!/bin/sh
+# A worktree without this lint setup must never be blocked by a shared hook path.
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+[ -f eslint.config.mjs ] && [ -f stylelint.config.mjs ] && [ -f scripts/lint-changed.mjs ] && [ -f scripts/githooks/pre-commit ] || exit 0
+export COREPACK_HOME="${COREPACK_HOME:-$HOME/.cache/corepack}"
+exec node scripts/lint-changed.mjs

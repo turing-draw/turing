@@ -1,0 +1,96 @@
+{
+  "title": "TCP 三次握手",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "client",
+      "label": "客户端",
+      "shape": "rectangle",
+      "color": "blue",
+      "step": 1
+    },
+    {
+      "id": "server",
+      "label": "服务端",
+      "shape": "rectangle",
+      "color": "violet",
+      "step": 1
+    },
+    {
+      "id": "connected",
+      "label": "连接建立",
+      "shape": "ellipse",
+      "color": "green",
+      "step": 4,
+      "kind": "note",
+      "lane": "server"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_syn",
+      "from": "client",
+      "to": "server",
+      "label": "① SYN",
+      "step": 2
+    },
+    {
+      "id": "e_syn_ack",
+      "from": "server",
+      "to": "client",
+      "label": "② SYN + ACK",
+      "step": 3
+    },
+    {
+      "id": "e_ack",
+      "from": "client",
+      "to": "server",
+      "label": "③ ACK",
+      "step": 4
+    },
+    {
+      "id": "e_connected",
+      "from": "server",
+      "to": "connected",
+      "label": "双方就绪",
+      "step": 4
+    }
+  ],
+  "steps": [
+    {
+      "id": 1,
+      "title": "两端准备",
+      "narration": "客户端主动发起连接，服务端处于监听状态。",
+      "focus": [
+        "client",
+        "server"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "第一次握手",
+      "narration": "客户端发送 SYN，请求建立连接并同步序列号。",
+      "focus": [
+        "e_syn"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "第二次握手",
+      "narration": "服务端回复 SYN + ACK，确认请求并同步自己的序列号。",
+      "focus": [
+        "e_syn_ack"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "第三次握手",
+      "narration": "客户端回复 ACK，双方确认收发正常，连接建立。",
+      "focus": [
+        "e_ack",
+        "connected"
+      ]
+    }
+  ],
+  "layout": "sequence"
+}

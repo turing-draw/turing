@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 900 } });
+await page.goto('http://127.0.0.1:5180/?sample=tcp&step=99');
+await page.waitForSelector('canvas');
+const box = page.getByLabel('输入问题');
+await box.fill(process.argv[2] || '在图里加上重传分支：等待超时后重新发送同一数据包');
+await box.press('Enter');
+const t0 = Date.now();
+await page.waitForFunction(() => !document.body.innerText.includes('正在画图'), null, { timeout: 180000 });
+await page.waitForTimeout(2500);
+console.log('AI 返回耗时', ((Date.now() - t0) / 1000).toFixed(1), 's');
+await page.screenshot({ path: '/workspace/draw-learn-demo-chat-edit.png' });
+await browser.close();

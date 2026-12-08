@@ -1,0 +1,111 @@
+{
+  "ok": true,
+  "test": true,
+  "sessionId": "synthetic-code-names-lesson",
+  "title": "纸卡工坊 · 合成图解",
+  "updatedAt": "2000-01-01T00:00:00.000Z",
+  "layouts": {},
+  "lesson": {
+    "title": "纸卡工坊 · 合成图解",
+    "direction": "LR",
+    "diagrams": [
+      {
+        "id": "main",
+        "title": "纸卡工坊 · 工位总览",
+        "short": "总览",
+        "kind": "module"
+      },
+      {
+        "id": "old",
+        "title": "纸卡工坊 · 制作路线",
+        "short": "制作",
+        "kind": "detail"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "station_037",
+        "label": "工位核对",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "main",
+        "step": 1,
+        "refs": [
+          {
+            "code": "Workshop.transferCard",
+            "src": "examples/workshop/stations.ts:12"
+          }
+        ]
+      },
+      {
+        "id": "station_127",
+        "label": "工位核对工",
+        "shape": "ellipse",
+        "color": "yellow",
+        "diagram": "main",
+        "step": 1,
+        "refs": [
+          {
+            "code": "Workshop.transferCard",
+            "src": "examples/workshop/stations.ts:12"
+          },
+          {
+            "code": "Workshop.transferCard",
+            "src": "examples/workshop/stations.ts:12"
+          }
+        ]
+      },
+      {
+        "id": "station_128",
+        "label": "工位核",
+        "shape": "rectangle",
+        "diagram": "old",
+        "step": 2
+      }
+    ],
+    "edges": [
+      {
+        "id": "link_146",
+        "from": "station_037",
+        "to": "station_127",
+        "label": "交接",
+        "diagram": "main",
+        "step": 1,
+        "refs": [
+          {
+            "code": "Workshop.transferCard",
+            "src": "examples/workshop/stations.ts:12",
+            "side": "发送"
+          },
+          {
+            "code": "Workshop.transferCard",
+            "src": "examples/workshop/stations.ts:12",
+            "side": "接收"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "id": 1,
+        "title": "查看工坊总览",
+        "narration": "顾客选择蓝色纸卡后，工单记录颜色和份数。值班员在目标工位核对标记，把纸张与记录交给下一道工序。\n\n- 输入：一张待处理的工单。\n- 操作：核对数量并盖上交接章。\n- 产物：带有状态标记的纸卡。",
+        "focus": [
+          "station_037",
+          "station_127",
+          "link_146"
+        ],
+        "diagram": "main"
+      },
+      {
+        "id": 2,
+        "title": "辨认工位和区域",
+        "narration": "顾客选择蓝色纸卡后，工单记录颜色和份数。值班员在目标工位核对标记，把纸张与记录交给下一道工序。\n\n- 输入：一张待处理的工单。\n- 操作：核对数量并盖上交接章。\n- 产物：带有状态标记的纸卡。",
+        "focus": [
+          "station_128"
+        ],
+        "diagram": "old"
+      }
+    ]
+  }
+}

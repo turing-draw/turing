@@ -1,0 +1,3 @@
+# scripts/test-parallel-zoom.mjs and scripts/sharpness.py
+Pillow==11.3.0
+numpy==2.3.4

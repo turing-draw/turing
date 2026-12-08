@@ -1,0 +1,195 @@
+{
+  "wait": [
+    "await page.waitForTimeout(30);",
+    "await page['waitForTimeout'](50);",
+    "const sleep = page.waitForTimeout;",
+    "const { waitForTimeout } = page;"
+  ],
+  "timer": [
+    "setTimeout(() => {}, 10000);",
+    "setInterval(() => {}, 100);",
+    "new Promise(r => { const timer = setTimeout(r, 10000); });",
+    "const delay = 10 * 1000; setTimeout(() => {}, delay);",
+    "setTimeout(() => {}, 10_000); { const timer = 1; timer.unref(); }"
+  ],
+  "timerGood": [
+    "setTimeout(() => {}, 10000).unref();",
+    "const timer = setTimeout(() => {}, 10000); timer.unref?.();",
+    "await new Promise(r => setTimeout(r, 30));",
+    "const deadline = setTimeout(() => process.exit(1), 60000);",
+    "let timer; try { timer = setTimeout(() => {}, 10000); } finally { clearTimeout(timer); }",
+    "await page.evaluate(() => setTimeout(() => {}, 10000));",
+    "class Publisher { start() { this.timer = setInterval(() => {}, 2000); this.timer.unref?.(); } }",
+    "const timer = setTimeout(() => {}, 10000) as ReturnType<typeof setTimeout>; timer.unref();",
+    "const timer = setTimeout(() => {}, 10000)!; timer.unref?.();",
+    "const timer = setTimeout(() => {}, 10000); (timer as ReturnType<typeof setTimeout>).unref();",
+    "const timer = setTimeout(() => {}, 10000); timer!.unref?.();",
+    "setTimeout(() => {}, 10000).unref!();",
+    "(setTimeout(() => {}, 10000).unref as () => void)();",
+    "class C { timer!: ReturnType<typeof setInterval>; start() { this.timer = setInterval(() => {}, 1000); (this.timer as ReturnType<typeof setInterval>).unref(); } }"
+  ],
+  "cssBad": [
+    ".dl-edge-flow { filter: invert(1); }",
+    "html.dark .dl-motion-layer canvas { filter: brightness(.9); }",
+    ".dl-breathe > path { -webkit-filter: invert(1); }",
+    ".dl-motion-layer { & canvas { filter: none; } }",
+    ".dl-edge-flow-dash { filter: invert(1); }",
+    ".dl-breathe-core { filter: invert(1); }",
+    ":is(.dl-edge-flow) { filter: invert(1); }",
+    ":where(.dl-motion-layer) canvas { filter: invert(1); }",
+    ".dl-breathe > path + path { filter: invert(1); }",
+    ".dl-motion-layer { @media (prefers-color-scheme: dark) { & canvas { filter: invert(1); } } }",
+    ".dl-breathe:is(svg) { filter: invert(1); }",
+    ".dl-motion-layer:where(div) canvas { filter: invert(1); }",
+    ".dl-breathe:is(.normal + svg) { filter: invert(1); }",
+    ".dl-motion-layer { [data-note=\"&\"] { filter: invert(1); } }",
+    "[data-note=\":not(\"].dl-breathe { filter: invert(1); }"
+  ],
+  "cssGood": [
+    ".dl-swatch { filter: invert(1); }",
+    ".dl-breathe-extra { filter: invert(1); }",
+    ".dl-breathe { opacity: .5; }",
+    ".dl-edge-flow + .dl-swatch { filter: invert(1); }",
+    ".dl-swatch:not(.dl-breathe) { filter: invert(1); }",
+    ".dl-edge-flow ~ .dl-swatch { filter: invert(1); }",
+    ".dl-swatch[data-note=\".dl-breathe\"] { filter: invert(1); }",
+    ".dl-swatch[data-note=\"] .dl-breathe\"] { filter: invert(1); }"
+  ],
+  "uiBad": [
+    "const a = <button>Settings</button>;",
+    "const a = <button>设置</button>;"
+  ],
+  "uiGood": [
+    "const a = <button>{t('settings')}</button>;",
+    "const a = <span>{title}</span>;",
+    "// <button>设置</button>"
+  ],
+  "forceBad": [
+    [
+      "git push origin HEAD --force",
+      ".sh"
+    ],
+    [
+      "git push --force-with-lease=refs/heads/main:abc origin HEAD",
+      ".sh"
+    ],
+    [
+      "git push origin HEAD -f",
+      ".sh"
+    ],
+    [
+      "git push \\\n --force origin HEAD",
+      ".sh"
+    ],
+    [
+      "echo ok; git push --force-with-lease origin HEAD",
+      ".sh"
+    ],
+    [
+      "execSync('git push origin HEAD --force');",
+      ".mjs"
+    ],
+    [
+      "spawnSync('git', ['push', 'origin', 'HEAD', '--force-with-lease']);",
+      ".mjs"
+    ],
+    [
+      "spawnSync('git', ['-C', repo, 'push', '--force-with-lease']);",
+      ".mjs"
+    ],
+    [
+      "git -C /tmp/repo push origin HEAD --force",
+      ".sh"
+    ],
+    [
+      "execSync(`git push origin HEAD --force`);",
+      ".mjs"
+    ],
+    [
+      "spawnSync('git', [\n  '-C', repo,\n  'push',\n  '--force-with-lease'\n]);",
+      ".mjs"
+    ],
+    [
+      "(git push --force origin HEAD)",
+      ".sh"
+    ],
+    [
+      "execSync('(git push --force origin HEAD)');",
+      ".mjs"
+    ],
+    [
+      "git push -uf origin HEAD",
+      ".sh"
+    ],
+    [
+      "spawnSync('git', ['push', '-uf', 'origin', 'HEAD']);",
+      ".mjs"
+    ]
+  ],
+  "forceGood": [
+    [
+      "# 禁止 git push --force\ngit push origin HEAD # 禁止 git push --force-with-lease",
+      ".sh"
+    ],
+    [
+      "// git push --force\n/* git push --force-with-lease */\nexecSync('git push origin HEAD');",
+      ".mjs"
+    ],
+    [
+      "const url = 'https://example.test'; // git push --force",
+      ".mjs"
+    ],
+    [
+      "git push --force-if-includes origin HEAD",
+      ".sh"
+    ],
+    [
+      "git push origin HEAD && rm -f \"$tmp\"",
+      ".sh"
+    ],
+    [
+      "git push origin HEAD; rm -f file",
+      ".sh"
+    ],
+    [
+      "execSync('git push origin HEAD && rm -f file');",
+      ".mjs"
+    ],
+    [
+      "execSync('git push origin HEAD; rm -f file');",
+      ".mjs"
+    ],
+    [
+      "git push origin HEAD | grep -f patterns",
+      ".sh"
+    ],
+    [
+      "git push origin HEAD & rm -f file",
+      ".sh"
+    ],
+    [
+      "execSync('git push origin HEAD & rm -f file');",
+      ".mjs"
+    ],
+    [
+      "execSync('git push origin HEAD # --force');",
+      ".mjs"
+    ],
+    [
+      "git push origin HEAD # --force",
+      ".sh"
+    ],
+    [
+      "git branch push --force",
+      ".sh"
+    ],
+    [
+      "git checkout push -f",
+      ".sh"
+    ],
+    [
+      "spawnSync('git', ['branch', 'push', '--force']);",
+      ".mjs"
+    ]
+  ]
+}

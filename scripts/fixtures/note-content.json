@@ -1,0 +1,1196 @@
+{
+  "stepGists": {
+    "1": "本工序核对纸卡份数再移交工单核",
+    "2": "本工序核对纸卡份数再移交工单核对",
+    "3": "本工序核对纸卡份数再移交工单核对",
+    "4": "本工序核对纸卡份数再移交工单核对工",
+    "5": "本工序核对纸卡份数再移交工单核对",
+    "6": "本工序核对纸卡份数再移交工单核",
+    "7": "本工序核对纸卡份数再移交工单",
+    "8": "本工序核对纸卡份数再移",
+    "9": "本工序核对纸卡份数再移交工单核",
+    "10": "本工序核对纸卡份数再移交工单核",
+    "11": "本工序核对纸卡份数再移",
+    "12": "本工序核对纸卡份数再移交工单",
+    "13": "本工序核对纸卡份数再",
+    "14": "本工序核对纸卡份数再移交工",
+    "15": "本工序核对纸卡份数再移交工单123",
+    "16": "本工序核对纸卡份数再移交123",
+    "17": "本工序核对纸卡份数再移交"
+  },
+  "points": [
+    {
+      "step": 1,
+      "id": "point_01_02",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "zone_007",
+        "zone_014",
+        "station_012",
+        "station_020"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 1,
+      "id": "point_01_05",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "station_008",
+        "station_009",
+        "station_011",
+        "station_010"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 1,
+      "id": "point_01_06",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "station_010",
+        "station_012",
+        "station_013",
+        "link_001",
+        "link_002"
+      ],
+      "gist": "去程核对纸卡份数并移交"
+    },
+    {
+      "step": 1,
+      "id": "point_01_07",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "zone_009",
+        "station_013",
+        "station_014",
+        "link_003"
+      ],
+      "gist": "核对纸卡份数并移交下道工123"
+    },
+    {
+      "step": 1,
+      "id": "point_01_08",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "station_014",
+        "station_015",
+        "station_016",
+        "station_017",
+        "station_018",
+        "link_004",
+        "link_005"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 1,
+      "id": "point_01_09",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "station_018",
+        "station_019",
+        "station_020",
+        "station_010",
+        "link_006",
+        "link_007"
+      ],
+      "gist": "回程核对纸卡份数并移交下道"
+    },
+    {
+      "step": 1,
+      "id": "point_01_10",
+      "title": "工序 1 的纸卡交接",
+      "focus": [
+        "station_008",
+        "station_011",
+        "station_003",
+        "station_001"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 2,
+      "id": "point_02_01",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "link_009",
+        "link_010",
+        "link_015",
+        "link_016",
+        "link_141"
+      ],
+      "gist": "核对纸卡份数并移交下道工位1"
+    },
+    {
+      "step": 2,
+      "id": "point_02_02",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "zone_001",
+        "station_002",
+        "station_003",
+        "link_009",
+        "link_015"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 2,
+      "id": "point_02_03",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "zone_004",
+        "station_004"
+      ],
+      "gist": "核对纸卡份数并移交下"
+    },
+    {
+      "step": 2,
+      "id": "point_02_04",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "station_004",
+        "link_010",
+        "station_005",
+        "station_006"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 2,
+      "id": "point_02_05",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "zone_005",
+        "zone_002",
+        "zone_003",
+        "link_011",
+        "link_012",
+        "link_013",
+        "station_007",
+        "station_005",
+        "station_006"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工单"
+    },
+    {
+      "step": 2,
+      "id": "point_02_06",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "station_022",
+        "station_006",
+        "link_014"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 2,
+      "id": "point_02_07",
+      "title": "工序 2 的纸卡交接",
+      "focus": [
+        "zone_006",
+        "station_008",
+        "station_009",
+        "station_010",
+        "link_016",
+        "link_141",
+        "station_011"
+      ],
+      "gist": "核对纸卡份数并移交下"
+    },
+    {
+      "step": 3,
+      "id": "point_03_01",
+      "title": "工序 3 的纸卡交接",
+      "focus": [
+        "link_008",
+        "link_010",
+        "link_015",
+        "link_141",
+        "link_001",
+        "link_003",
+        "link_020"
+      ],
+      "gist": "去程核对纸卡份数并移交下道工位123"
+    },
+    {
+      "step": 3,
+      "id": "point_03_02",
+      "title": "工序 3 的纸卡交接",
+      "focus": [
+        "station_022",
+        "station_023",
+        "station_024",
+        "link_019",
+        "link_021"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 3,
+      "id": "point_03_03",
+      "title": "工序 3 的纸卡交接",
+      "focus": [
+        "link_022",
+        "link_005",
+        "link_007",
+        "link_023",
+        "link_015",
+        "link_009",
+        "link_008"
+      ],
+      "gist": "回程核对纸卡份数并移交"
+    },
+    {
+      "step": 3,
+      "id": "point_03_04",
+      "title": "工序 3 的纸卡交接",
+      "focus": [
+        "station_022",
+        "station_011",
+        "link_024",
+        "station_023"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 3,
+      "id": "point_03_05",
+      "title": "工序 3 的纸卡交接",
+      "focus": [
+        "station_016",
+        "station_025",
+        "link_020"
+      ],
+      "gist": "核对纸卡份数并移交下道123"
+    },
+    {
+      "step": 4,
+      "id": "point_04_01",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "station_026",
+        "station_027",
+        "station_028",
+        "station_029"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 4,
+      "id": "point_04_02",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "zone_019",
+        "zone_020",
+        "zone_021",
+        "zone_022",
+        "station_034",
+        "station_030",
+        "station_031",
+        "station_032",
+        "station_033"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 4,
+      "id": "point_04_03",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "station_036"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 4,
+      "id": "point_04_04",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "zone_017",
+        "zone_018",
+        "station_035",
+        "station_030",
+        "station_031",
+        "station_032",
+        "station_033",
+        "station_034",
+        "station_026",
+        "station_027",
+        "station_028",
+        "station_029",
+        "station_036"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 4,
+      "id": "point_04_05",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "station_027",
+        "station_033"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 4,
+      "id": "point_04_06",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "station_027",
+        "station_033"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 4,
+      "id": "point_04_07",
+      "title": "工序 4 的纸卡交接",
+      "focus": [
+        "zone_017",
+        "zone_018",
+        "station_035"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 5,
+      "id": "point_05_01",
+      "title": "工序 5 的纸卡交接",
+      "focus": [
+        "station_037",
+        "station_038",
+        "station_039"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 5,
+      "id": "point_05_02",
+      "title": "工序 5 的纸卡交接",
+      "focus": [
+        "station_038",
+        "station_030"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 5,
+      "id": "point_05_03",
+      "title": "工序 5 的纸卡交接",
+      "focus": [
+        "zone_023",
+        "station_040",
+        "station_041",
+        "station_042",
+        "station_028"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 5,
+      "id": "point_05_04",
+      "title": "工序 5 的纸卡交接",
+      "focus": [
+        "station_043",
+        "station_044"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 5,
+      "id": "point_05_05",
+      "title": "工序 5 的纸卡交接",
+      "focus": [
+        "station_038",
+        "station_039"
+      ],
+      "gist": "核对纸卡份数并移交下道"
+    },
+    {
+      "step": 6,
+      "id": "point_06_01",
+      "title": "工序 6 的纸卡交接",
+      "focus": [
+        "station_045"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 6,
+      "id": "point_06_02",
+      "title": "工序 6 的纸卡交接",
+      "focus": [
+        "station_046",
+        "station_047",
+        "station_048"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 6,
+      "id": "point_06_03",
+      "title": "工序 6 的纸卡交接",
+      "focus": [
+        "station_048"
+      ],
+      "gist": "核对纸卡份数并移交下1234"
+    },
+    {
+      "step": 6,
+      "id": "point_06_04",
+      "title": "工序 6 的纸卡交接",
+      "focus": [
+        "station_049"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 7,
+      "id": "point_07_01",
+      "title": "工序 7 的纸卡交接",
+      "focus": [
+        "station_050",
+        "station_053"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 7,
+      "id": "point_07_02",
+      "title": "工序 7 的纸卡交接",
+      "focus": [
+        "station_051",
+        "station_052",
+        "station_031"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 7,
+      "id": "point_07_03",
+      "title": "工序 7 的纸卡交接",
+      "focus": [
+        "station_053",
+        "station_054"
+      ],
+      "gist": "核对纸卡份数并移交下道"
+    },
+    {
+      "step": 7,
+      "id": "point_07_04",
+      "title": "工序 7 的纸卡交接",
+      "focus": [
+        "station_052",
+        "station_031"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 8,
+      "id": "point_08_01",
+      "title": "工序 8 的纸卡交接",
+      "focus": [
+        "station_055",
+        "station_056",
+        "station_057"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 8,
+      "id": "point_08_02",
+      "title": "工序 8 的纸卡交接",
+      "focus": [
+        "station_055",
+        "station_058",
+        "station_059",
+        "station_032"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 8,
+      "id": "point_08_03",
+      "title": "工序 8 的纸卡交接",
+      "focus": [
+        "station_056",
+        "station_061"
+      ],
+      "gist": "核对纸卡份数并移交下道123"
+    },
+    {
+      "step": 8,
+      "id": "point_08_04",
+      "title": "工序 8 的纸卡交接",
+      "focus": [
+        "station_055",
+        "station_060",
+        "station_059"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 8,
+      "id": "point_08_05",
+      "title": "工序 8 的纸卡交接",
+      "focus": [
+        "station_062"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 8,
+      "id": "point_08_06",
+      "title": "工序 8 的纸卡交接",
+      "focus": [
+        "station_055",
+        "station_059",
+        "station_032"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 9,
+      "id": "point_09_01",
+      "title": "工序 9 的纸卡交接",
+      "focus": [
+        "station_063",
+        "station_064",
+        "station_065",
+        "station_066",
+        "station_067"
+      ],
+      "gist": "核对纸卡份数并移交下"
+    },
+    {
+      "step": 9,
+      "id": "point_09_02",
+      "title": "工序 9 的纸卡交接",
+      "focus": [
+        "station_071",
+        "station_061",
+        "station_054"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 9,
+      "id": "point_09_03",
+      "title": "工序 9 的纸卡交接",
+      "focus": [
+        "station_033",
+        "station_067"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 9,
+      "id": "point_09_04",
+      "title": "工序 9 的纸卡交接",
+      "focus": [
+        "station_068",
+        "station_069",
+        "station_070"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 9,
+      "id": "point_09_05",
+      "title": "工序 9 的纸卡交接",
+      "focus": [
+        "station_033",
+        "station_067"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 10,
+      "id": "point_10_01",
+      "title": "工序 10 的纸卡交接",
+      "focus": [
+        "station_070",
+        "station_072",
+        "station_073",
+        "station_074",
+        "station_075"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 10,
+      "id": "point_10_02",
+      "title": "工序 10 的纸卡交接",
+      "focus": [
+        "station_072",
+        "station_077"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 10,
+      "id": "point_10_03",
+      "title": "工序 10 的纸卡交接",
+      "focus": [
+        "station_076",
+        "station_072",
+        "station_033"
+      ],
+      "gist": "核对纸卡份数并移交下道"
+    },
+    {
+      "step": 10,
+      "id": "point_10_04",
+      "title": "工序 10 的纸卡交接",
+      "focus": [
+        "station_074",
+        "station_034"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工单"
+    },
+    {
+      "step": 10,
+      "id": "point_10_05",
+      "title": "工序 10 的纸卡交接",
+      "focus": [
+        "station_074"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 10,
+      "id": "point_10_06",
+      "title": "工序 10 的纸卡交接",
+      "focus": [
+        "station_072",
+        "station_074",
+        "station_077"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 11,
+      "id": "point_11_01",
+      "title": "工序 11 的纸卡交接",
+      "focus": [
+        "station_078",
+        "station_076"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 11,
+      "id": "point_11_02",
+      "title": "工序 11 的纸卡交接",
+      "focus": [
+        "station_080",
+        "station_078"
+      ],
+      "gist": "核对纸卡份数并移交下道"
+    },
+    {
+      "step": 11,
+      "id": "point_11_03",
+      "title": "工序 11 的纸卡交接",
+      "focus": [
+        "station_081"
+      ],
+      "gist": "核对纸卡份数并移交1234"
+    },
+    {
+      "step": 11,
+      "id": "point_11_04",
+      "title": "工序 11 的纸卡交接",
+      "focus": [
+        "station_074",
+        "station_078"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 11,
+      "id": "point_11_05",
+      "title": "工序 11 的纸卡交接",
+      "focus": [
+        "station_079"
+      ],
+      "gist": "核对纸卡份数并移交下道"
+    },
+    {
+      "step": 11,
+      "id": "point_11_06",
+      "title": "工序 11 的纸卡交接",
+      "focus": [
+        "station_078",
+        "station_079"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 12,
+      "id": "point_12_01",
+      "title": "工序 12 的纸卡交接",
+      "focus": [
+        "station_082"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对"
+    },
+    {
+      "step": 12,
+      "id": "point_12_02",
+      "title": "工序 12 的纸卡交接",
+      "focus": [
+        "station_083",
+        "station_084"
+      ],
+      "gist": "核对纸卡份数并移交下"
+    },
+    {
+      "step": 12,
+      "id": "point_12_03",
+      "title": "工序 12 的纸卡交接",
+      "focus": [
+        "station_086"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 12,
+      "id": "point_12_04",
+      "title": "工序 12 的纸卡交接",
+      "focus": [
+        "station_087",
+        "station_088"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 13,
+      "id": "point_13_01",
+      "title": "工序 13 的纸卡交接",
+      "focus": [
+        "station_089",
+        "station_090"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 13,
+      "id": "point_13_02",
+      "title": "工序 13 的纸卡交接",
+      "focus": [
+        "station_090"
+      ],
+      "gist": "核对纸卡份数并移交下"
+    },
+    {
+      "step": 13,
+      "id": "point_13_03",
+      "title": "工序 13 的纸卡交接",
+      "focus": [
+        "station_092",
+        "station_091"
+      ],
+      "gist": "核对纸卡份数并移交下道"
+    },
+    {
+      "step": 13,
+      "id": "point_13_04",
+      "title": "工序 13 的纸卡交接",
+      "focus": [
+        "station_093"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 13,
+      "id": "point_13_05",
+      "title": "工序 13 的纸卡交接",
+      "focus": [
+        "station_094"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 14,
+      "id": "point_14_01",
+      "title": "工序 14 的纸卡交接",
+      "focus": [
+        "station_095",
+        "station_097"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 14,
+      "id": "point_14_02",
+      "title": "工序 14 的纸卡交接",
+      "focus": [
+        "station_096",
+        "station_099"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 14,
+      "id": "point_14_03",
+      "title": "工序 14 的纸卡交接",
+      "focus": [
+        "station_099",
+        "station_098"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 14,
+      "id": "point_14_04",
+      "title": "工序 14 的纸卡交接",
+      "focus": [
+        "station_095"
+      ],
+      "gist": "核对纸卡份数并移交"
+    },
+    {
+      "step": 14,
+      "id": "point_14_05",
+      "title": "工序 14 的纸卡交接",
+      "focus": [
+        "station_095"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 14,
+      "id": "point_14_06",
+      "title": "工序 14 的纸卡交接",
+      "focus": [
+        "station_096",
+        "station_099",
+        "station_097"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 15,
+      "id": "point_15_01",
+      "title": "工序 15 的纸卡交接",
+      "focus": [
+        "zone_025",
+        "station_098",
+        "station_100",
+        "station_101",
+        "station_103",
+        "station_104",
+        "station_105",
+        "station_106",
+        "station_107"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 15,
+      "id": "point_15_02",
+      "title": "工序 15 的纸卡交接",
+      "focus": [
+        "station_101",
+        "station_102",
+        "station_072",
+        "station_077"
+      ],
+      "gist": "核对纸卡份数并移交下道工"
+    },
+    {
+      "step": 15,
+      "id": "point_15_03",
+      "title": "工序 15 的纸卡交接",
+      "focus": [
+        "station_105",
+        "station_106",
+        "station_107",
+        "station_108"
+      ],
+      "gist": "核对纸卡份数并移交下1234"
+    },
+    {
+      "step": 15,
+      "id": "point_15_04",
+      "title": "工序 15 的纸卡交接",
+      "focus": [
+        "station_103",
+        "station_104",
+        "station_109",
+        "station_110",
+        "station_111",
+        "station_072"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 15,
+      "id": "point_15_05",
+      "title": "工序 15 的纸卡交接",
+      "focus": [
+        "station_103",
+        "station_104",
+        "station_072",
+        "station_102"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 16,
+      "id": "point_16_01",
+      "title": "工序 16 的纸卡交接",
+      "focus": [
+        "station_112",
+        "station_113",
+        "station_114",
+        "station_116",
+        "station_115"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 16,
+      "id": "point_16_02",
+      "title": "工序 16 的纸卡交接",
+      "focus": [
+        "station_116"
+      ],
+      "gist": "核对纸卡份数并移"
+    },
+    {
+      "step": 16,
+      "id": "point_16_03",
+      "title": "工序 16 的纸卡交接",
+      "focus": [
+        "station_117",
+        "station_118",
+        "station_119",
+        "station_120"
+      ],
+      "gist": "核对纸卡份数并移交下道工位123"
+    },
+    {
+      "step": 16,
+      "id": "point_16_04",
+      "title": "工序 16 的纸卡交接",
+      "focus": [
+        "station_091",
+        "station_105",
+        "station_108",
+        "station_119"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 17,
+      "id": "point_17_01",
+      "title": "工序 17 的纸卡交接",
+      "focus": [
+        "station_072",
+        "station_102",
+        "station_123"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核对工"
+    },
+    {
+      "step": 17,
+      "id": "point_17_02",
+      "title": "工序 17 的纸卡交接",
+      "focus": [
+        "station_121"
+      ],
+      "gist": "核对纸卡份数并移交下道工位"
+    },
+    {
+      "step": 17,
+      "id": "point_17_03",
+      "title": "工序 17 的纸卡交接",
+      "focus": [
+        "station_122",
+        "station_105"
+      ],
+      "gist": "核对纸卡份数并移交下道工位核"
+    },
+    {
+      "step": 17,
+      "id": "point_17_04",
+      "title": "工序 17 的纸卡交接",
+      "focus": [
+        "station_119",
+        "zone_017",
+        "zone_018",
+        "station_030",
+        "station_038",
+        "station_039",
+        "station_040",
+        "station_041",
+        "station_042",
+        "station_043",
+        "station_044",
+        "station_045",
+        "station_046",
+        "station_048",
+        "station_050",
+        "station_051",
+        "station_053",
+        "station_057",
+        "station_058",
+        "station_063",
+        "station_064",
+        "station_065",
+        "station_066",
+        "station_083",
+        "station_084",
+        "station_085",
+        "station_086",
+        "station_087",
+        "station_088",
+        "station_089",
+        "station_090",
+        "station_093",
+        "station_094",
+        "station_095",
+        "station_096",
+        "station_110",
+        "station_111",
+        "station_031",
+        "station_052",
+        "station_032",
+        "station_055",
+        "station_059",
+        "station_060",
+        "station_062",
+        "station_033",
+        "station_034",
+        "station_067",
+        "station_068",
+        "station_069",
+        "station_070",
+        "station_073",
+        "station_074",
+        "station_075",
+        "station_076",
+        "station_078",
+        "station_080",
+        "station_081",
+        "station_026",
+        "station_027",
+        "station_028",
+        "station_029",
+        "station_047",
+        "station_054",
+        "station_056",
+        "station_061",
+        "station_072",
+        "station_077",
+        "station_079",
+        "station_082",
+        "station_091",
+        "station_092",
+        "station_097",
+        "station_036",
+        "station_049",
+        "station_071",
+        "station_099",
+        "station_035",
+        "station_098",
+        "station_100",
+        "station_101",
+        "station_103",
+        "station_104",
+        "station_105",
+        "station_106",
+        "station_107",
+        "station_112",
+        "station_113",
+        "station_114",
+        "station_115",
+        "station_116",
+        "station_117",
+        "station_118",
+        "station_120",
+        "station_102",
+        "station_108",
+        "station_109",
+        "station_121",
+        "station_122",
+        "station_123"
+      ],
+      "gist": "核对纸卡份数并移交下道工123"
+    }
+  ],
+  "takeaways": [
+    {
+      "id": "zone_014",
+      "kind": "进程框（组）",
+      "diagram": "module",
+      "takeaway": "工单记录纸卡交接"
+    },
+    {
+      "id": "link_001",
+      "kind": "边",
+      "diagram": "module",
+      "takeaway": "去程工单记录纸卡交接"
+    },
+    {
+      "id": "link_007",
+      "kind": "边",
+      "diagram": "module",
+      "takeaway": "回程工单记录纸卡交"
+    },
+    {
+      "id": "link_023",
+      "kind": "边",
+      "diagram": "module",
+      "takeaway": "回程工单记录纸卡"
+    },
+    {
+      "id": "link_005",
+      "kind": "边",
+      "diagram": "module",
+      "takeaway": "工单记录纸卡"
+    },
+    {
+      "id": "station_033",
+      "kind": "节点",
+      "diagram": "flow",
+      "takeaway": "工单记录纸卡交接核对"
+    },
+    {
+      "id": "station_078",
+      "kind": "节点",
+      "diagram": "flow",
+      "takeaway": "工单记录纸卡交接"
+    },
+    {
+      "id": "link_107",
+      "kind": "边",
+      "diagram": "flow",
+      "takeaway": "去程工单记录纸卡交"
+    },
+    {
+      "id": "station_045",
+      "kind": "节点",
+      "diagram": "flow",
+      "takeaway": "工单记录纸卡交接核"
+    },
+    {
+      "id": "link_003",
+      "kind": "边",
+      "diagram": "module",
+      "takeaway": "工单记录纸卡交接"
+    },
+    {
+      "id": "station_074",
+      "kind": "节点",
+      "diagram": "flow",
+      "takeaway": "工单记录纸卡交接核对工单"
+    }
+  ]
+}

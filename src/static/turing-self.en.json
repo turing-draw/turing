@@ -1,0 +1,1002 @@
+{
+  "sessionId": "turing-self",
+  "title": "Inside Turing: How a Diagram Reaches Your Browser",
+  "lesson": {
+    "title": "Inside Turing: How a Diagram Reaches Your Browser",
+    "layout": "flow",
+    "direction": "TB",
+    "rootDirection": "down",
+    "diagrams": [
+      {
+        "id": "module",
+        "title": "Turing Overview: Publisher → Browser",
+        "kind": "module"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "t_author",
+        "label": "Author / AI\nWrites diagram JSON",
+        "shape": "rectangle",
+        "color": "gray",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "t_file",
+        "label": "session.json\nsessionId + lesson",
+        "shape": "rectangle",
+        "color": "gray",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "--file",
+            "src": "scripts/publish-course-stream.mjs:9"
+          }
+        ]
+      },
+      {
+        "id": "t_cli",
+        "label": "publish-course-stream\n--watch tracks this single file",
+        "shape": "rectangle",
+        "color": "green",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "usage",
+            "src": "scripts/publish-course-stream.mjs:9"
+          }
+        ]
+      },
+      {
+        "id": "t_pub",
+        "label": "CourseStreamPublisher\nValidate · hash · lease · control SSE",
+        "shape": "rectangle",
+        "color": "green",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "CourseStreamPublisher",
+            "src": "scripts/lib/course-stream-publisher.mjs:107"
+          },
+          {
+            "code": "normalizedSession",
+            "src": "scripts/lib/course-stream-publisher.mjs:48"
+          }
+        ]
+      },
+      {
+        "id": "t_router",
+        "label": "Worker route /api/streams/:id/*\nAllowlist · same-origin · publish key",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "createStreamRelayRouter",
+            "src": "worker/stream-auth.mjs:31"
+          },
+          {
+            "code": "sameKey",
+            "src": "worker/stream-auth.mjs:19"
+          }
+        ]
+      },
+      {
+        "id": "t_do",
+        "label": "CourseStreamRelay (Durable Object)\nepoch/seq · lease · broadcast",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "CourseStreamRelay",
+            "src": "worker/stream-durable-object.mjs:11"
+          },
+          {
+            "code": "StreamRelayCore",
+            "src": "worker/stream-relay-core.mjs:17"
+          }
+        ]
+      },
+      {
+        "id": "t_store",
+        "label": "DO storage retained-course-v1\nLast verified full diagram",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "RETAINED_COURSE_KEY",
+            "src": "worker/stream-durable-object.mjs:6"
+          }
+        ],
+        "takeaway": "Still readable when the author is offline"
+      },
+      {
+        "id": "t_assets",
+        "label": "Static ASSETS\ndist-stream single-page app",
+        "shape": "rectangle",
+        "color": "blue",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "createStreamPreviewHandler",
+            "src": "worker/stream-preview-handler.mjs:10"
+          },
+          {
+            "code": "assets",
+            "src": "wrangler.stream-production.jsonc:10"
+          }
+        ]
+      },
+      {
+        "id": "t_viewer",
+        "label": "Stream viewer\ncontext → SSE events",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "startCourseStreamViewer",
+            "src": "src/lib/course-stream-viewer.mjs:10"
+          },
+          {
+            "code": "connectCourseStream",
+            "src": "src/lib/course-stream-connection.mjs:12"
+          }
+        ]
+      },
+      {
+        "id": "t_cache",
+        "label": "IndexedDB diagram cache\nShow last saved version first",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "createCourseCache",
+            "src": "src/lib/course-cache.mjs:10"
+          }
+        ]
+      },
+      {
+        "id": "t_layout",
+        "label": "ELK grouped layout (Web Worker)\n+ edge routing fixRoutes",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "prepareLayout",
+            "src": "src/lib/groupLayout.ts:88"
+          },
+          {
+            "code": "elk-worker",
+            "src": "src/lib/groupLayoutCore.ts:122"
+          },
+          {
+            "code": "fixRoutes",
+            "src": "src/lib/routeFix.ts:207"
+          }
+        ]
+      },
+      {
+        "id": "t_lcache",
+        "label": "Layout cache (localStorage)\nKeyed by content, up to 8 entries",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "STORE_MAX",
+            "src": "src/lib/groupLayout.ts:52"
+          }
+        ]
+      },
+      {
+        "id": "t_canvas",
+        "label": "Excalidraw canvas\ntoSkeleton builds hand-drawn shapes",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "toSkeleton",
+            "src": "src/lib/toSkeleton.ts:80"
+          }
+        ]
+      },
+      {
+        "id": "t_card",
+        "label": "Explanation card + step/point nav\nFocus · camera · arrow keys",
+        "shape": "rectangle",
+        "color": "violet",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "onKeyDown",
+            "src": "src/main.tsx:1557"
+          },
+          {
+            "code": "player highlight rules",
+            "src": "src/lib/player.ts:2"
+          }
+        ]
+      },
+      {
+        "id": "t_main",
+        "label": "GitHub main\nMerge triggers release",
+        "shape": "rectangle",
+        "color": "yellow",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "t_builds",
+        "label": "Cloudflare Workers Builds\nbuild:stream → versions deploy",
+        "shape": "rectangle",
+        "color": "yellow",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "deploy:stream-production",
+            "src": "package.json:22"
+          },
+          {
+            "code": "versions upload",
+            "src": "scripts/publish-worker-version.mjs:27"
+          }
+        ]
+      },
+      {
+        "id": "t_demo",
+        "label": "demo page\nBundled self-explainer, same renderer",
+        "shape": "rectangle",
+        "color": "yellow",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "pageContentForHost",
+            "src": "src/lib/hostContent.mjs:5"
+          }
+        ],
+        "takeaway": "No live publisher required"
+      }
+    ],
+    "edges": [
+      {
+        "id": "te_write",
+        "from": "t_author",
+        "to": "t_file",
+        "label": "write full session",
+        "color": "gray",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_read",
+        "from": "t_file",
+        "to": "t_cli",
+        "label": "read; --watch reloads on change",
+        "color": "green",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_sdk",
+        "from": "t_cli",
+        "to": "t_pub",
+        "label": "hand to SDK",
+        "color": "green",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_publish",
+        "from": "t_pub",
+        "to": "t_router",
+        "label": "HTTPS POST publish / lease\nBearer publish key",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "refs": [
+          {
+            "code": "request",
+            "src": "scripts/lib/course-stream-publisher.mjs:171"
+          }
+        ]
+      },
+      {
+        "id": "te_grant",
+        "from": "t_router",
+        "to": "t_do",
+        "label": "rebuild headers, attach grant",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_save",
+        "from": "t_do",
+        "to": "t_store",
+        "label": "save last full diagram",
+        "color": "blue",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_control",
+        "from": "t_do",
+        "to": "t_pub",
+        "label": "publisher-events: request full snapshot",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "back": true,
+        "refs": [
+          {
+            "code": "snapshot-required",
+            "src": "worker/stream-relay-core.mjs:116"
+          }
+        ]
+      },
+      {
+        "id": "te_page",
+        "from": "t_assets",
+        "to": "t_viewer",
+        "label": "index.html + JS",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_sub",
+        "from": "t_viewer",
+        "to": "t_router",
+        "label": "GET context, events (read-only)",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_sse",
+        "from": "t_do",
+        "to": "t_viewer",
+        "label": "SSE: hello · snapshot · patch",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "back": true,
+        "refs": [
+          {
+            "code": "connect",
+            "src": "worker/stream-relay-core.mjs:119"
+          }
+        ]
+      },
+      {
+        "id": "te_cache",
+        "from": "t_viewer",
+        "to": "t_cache",
+        "label": "save / restore",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_lay",
+        "from": "t_viewer",
+        "to": "t_layout",
+        "label": "send new content to layout",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_lcache",
+        "from": "t_layout",
+        "to": "t_lcache",
+        "label": "get / put by content key",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_draw",
+        "from": "t_layout",
+        "to": "t_canvas",
+        "label": "coordinates → hand-drawn shapes",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_card",
+        "from": "t_card",
+        "to": "t_canvas",
+        "label": "focus highlight & camera",
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_push",
+        "from": "t_main",
+        "to": "t_builds",
+        "label": "push main triggers build",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_deploy",
+        "from": "t_builds",
+        "to": "t_assets",
+        "label": "upload version, route 100%",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      },
+      {
+        "id": "te_static",
+        "from": "t_assets",
+        "to": "t_demo",
+        "label": "self-explainer bundled in page",
+        "color": "red",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1
+      }
+    ],
+    "groups": [
+      {
+        "id": "tg_author",
+        "label": "Author machine (local)",
+        "children": [
+          "t_author",
+          "t_file",
+          "t_cli",
+          "t_pub"
+        ],
+        "color": "green",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 1
+      },
+      {
+        "id": "tg_cf",
+        "label": "Cloudflare Worker: turing-stream-production",
+        "children": [
+          "t_router",
+          "t_do",
+          "t_store",
+          "t_assets"
+        ],
+        "color": "blue",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 2
+      },
+      {
+        "id": "tg_browser",
+        "label": "Reader browser (live stream e.g. vllm.turing.cztcode.com)",
+        "children": [
+          "t_viewer",
+          "t_cache",
+          "t_layout",
+          "t_lcache",
+          "t_canvas",
+          "t_card"
+        ],
+        "color": "violet",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 3
+      },
+      {
+        "id": "tg_deploy",
+        "label": "Auto deploy",
+        "children": [
+          "t_main",
+          "t_builds"
+        ],
+        "color": "yellow",
+        "style": "dashed",
+        "diagram": "module",
+        "step": 1,
+        "band": 2
+      },
+      {
+        "id": "tg_demo",
+        "label": "Browser: demo.turing.cztcode.com (static showcase)",
+        "children": [
+          "t_demo"
+        ],
+        "color": "yellow",
+        "style": "solid",
+        "diagram": "module",
+        "step": 1,
+        "band": 3
+      }
+    ],
+    "steps": [
+      {
+        "id": 1,
+        "title": "Two paths bring a diagram to your browser",
+        "narration": "Turing renders a diagram file into a hand-drawn canvas paired with step-by-step narration. This diagram shows the two paths in production.\n\n- **Static showcase**: The [demo page](node:t_demo) loads a self-explainer bundled with the frontend, with no live publisher required.\n- **Live sync**: The [publisher](node:t_pub) sends updates to the [Worker](node:t_router), and the [Durable Object](node:t_do) pushes them over SSE to the [reader page](node:t_viewer). The browser computes layout and draws the canvas.\n\nThe next steps walk through authoring, publishing, receiving, and rendering in order.",
+        "focus": [
+          "tg_author",
+          "tg_cf",
+          "tg_browser",
+          "tg_demo",
+          "t_builds"
+        ],
+        "points": [
+          {
+            "id": "p1_flow",
+            "title": "Live streams deliver each update as you edit",
+            "text": "The author edits the diagram file and the publisher pushes the update. The Worker verifies the request and forwards it to the Durable Object, which broadcasts over SSE to readers. vllm.turing.cztcode.com uses this path.",
+            "focus": [
+              "t_file",
+              "t_cli",
+              "t_pub",
+              "t_router",
+              "t_do",
+              "t_viewer",
+              "t_layout",
+              "t_canvas",
+              "te_read",
+              "te_sdk",
+              "te_publish",
+              "te_grant",
+              "te_sse",
+              "te_lay",
+              "te_draw"
+            ],
+            "gist": "Publisher pushes updates and open browsers redraw"
+          },
+          {
+            "id": "p1_deploy",
+            "title": "Demo content ships with the site build",
+            "text": "demo.turing.cztcode.com loads its bundled self-explainer from src/static/turing-self.json (and turing-self.en.json in English). Updating it requires rebuilding and redeploying the app; live stream pushes do not alter it.",
+            "focus": [
+              "t_main",
+              "t_builds",
+              "t_assets",
+              "t_demo",
+              "te_push",
+              "te_deploy",
+              "te_static"
+            ],
+            "gist": "Bundled demo does not depend on a live stream"
+          }
+        ],
+        "gist": "Bundled with the site, or synced over a live stream",
+        "kind": "module",
+        "diagram": "module",
+        "analysis": "The page chooses bundled content or a live stream based on hostname. `/api/streams/*` routes solely by stream id, independent of hostname."
+      },
+      {
+        "id": 2,
+        "title": "One JSON file holds both diagram and narration",
+        "narration": "[session.json](node:t_file) holds `sessionId` and `lesson`. The `lesson` contains two parts:\n\n- **Graph structure**: nodes are boxes, edges define relationships, and groups cluster related elements.\n- **Narration**: each step has prose and optional sub-points. Its `focus` list declares which nodes, edges, or groups to highlight.\n\nA single file can contain multiple diagrams along with source links, a glossary, and a line-style legend.",
+        "focus": [
+          "t_author",
+          "t_file"
+        ],
+        "points": [
+          {
+            "id": "p2_shape",
+            "title": "Boxes, arrows, and groups define the structure",
+            "text": "Every node has an `id`; edges point `from` and `to` node ids; group `children` list member nodes or nested groups. Source refs can link directly to files and line numbers.",
+            "focus": [
+              "t_file"
+            ],
+            "gist": "Every edge connects two existing node ids",
+            "more": "Type definitions live in `src/lib/types.ts`."
+          },
+          {
+            "id": "p2_steps",
+            "title": "Narration and highlight scope live side by side",
+            "text": "`narration` holds step prose and `points` hold finer sub-points. Each unit's `focus` drives canvas highlighting, while `gist` stores a one-line summary.",
+            "focus": [
+              "t_file",
+              "t_card"
+            ],
+            "gist": "Each explanation unit maps to a region of the canvas"
+          }
+        ],
+        "gist": "Nodes, edges, and groups paired with steps and sub-points",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Keeping structure and narration in one file lets the publisher validate and ship both atomically."
+      },
+      {
+        "id": 3,
+        "title": "The publisher reads one explicit diagram file",
+        "narration": "The [publish command](node:t_cli) reads the JSON file passed to `--file` and hands it to [CourseStreamPublisher](node:t_pub).\n\n- `--once` publishes a full snapshot and exits.\n- `--watch` monitors that single file and pushes a new full snapshot on every valid edit.\n- The SDK validates the payload, computes the content hash, and manages leases and transport. Other Node tools can also embed the SDK directly.\n\nRemote publishing uses HTTPS. The CLI reads the publish key from the named environment variable, never from diagram files.",
+        "focus": [
+          "t_file",
+          "t_cli",
+          "t_pub"
+        ],
+        "points": [
+          {
+            "id": "p3_watch",
+            "title": "Watch mode pushes updates on every save",
+            "text": "`--watch` keeps the process alive and maintains a control SSE channel. Whenever the server requests a full snapshot, the publisher resends its latest in-memory session. Rapid file edits are coalesced.",
+            "focus": [
+              "t_cli",
+              "t_pub"
+            ],
+            "gist": "File edits trigger fresh snapshots"
+          },
+          {
+            "id": "p3_hash",
+            "title": "Content hash acts as the revision id",
+            "text": "`courseRevision` is the SHA-256 hash of the normalized `lesson`. Publisher, relay, and browser compute the exact same hash to verify integrity.",
+            "focus": [
+              "t_pub"
+            ],
+            "gist": "Revision tracks normalized content"
+          },
+          {
+            "id": "p3_key",
+            "title": "Publish keys belong only to publishers",
+            "text": "Remote CLI runs pass `--token-env` to name the environment variable, and the SDK sends it as a Bearer header. Readers never need a key to view a stream.",
+            "focus": [
+              "t_cli",
+              "t_pub",
+              "t_router"
+            ],
+            "gist": "Readers never need publish credentials"
+          }
+        ],
+        "gist": "CLI reads the file; SDK validates and publishes",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Separating file/env handling in the CLI from protocol logic in the SDK allows a single Node process to drive multiple streams concurrently."
+      },
+      {
+        "id": 4,
+        "title": "The Worker checks permissions and routes traffic",
+        "narration": "The [Worker router](node:t_router) validates the path, stream id allowlist, and caller permissions.\n\n- **Readers** fetch `context` and subscribe to `events` without a publish key.\n- **Publishers** must authenticate for `publish`, `lease`, and `publisher-events`.\n- The Worker answers `context` directly and forwards authorized stream calls to the target [Durable Object](node:t_do).\n- HTML and JS bundles come from [ASSETS](node:t_assets), bypassing the relay.",
+        "focus": [
+          "t_router",
+          "t_do",
+          "t_assets"
+        ],
+        "points": [
+          {
+            "id": "p4_reader",
+            "title": "Readers receive read-only grants",
+            "text": "`context` returns `ownerId`, `streamId`, and permissions; `events` streams diagram updates. Public readers can never acquire publish permissions.",
+            "focus": [
+              "t_router",
+              "t_viewer"
+            ],
+            "gist": "Public read access, authenticated writes"
+          },
+          {
+            "id": "p4_grant",
+            "title": "Worker rebuilds authority headers before forwarding",
+            "text": "The Worker discards untrusted client authority headers, creates a fresh `grant`, and forwards only safe headers to the Durable Object.",
+            "focus": [
+              "t_router",
+              "t_do"
+            ],
+            "gist": "Authority is minted solely by the Worker"
+          },
+          {
+            "id": "p4_assets",
+            "title": "App assets stay separate from stream APIs",
+            "text": "Static assets come from `dist-stream`. Stream calls go to the relay router, while legacy `/_data` paths return 404.",
+            "focus": [
+              "t_assets"
+            ],
+            "gist": "Static app and live relay are decoupled"
+          }
+        ],
+        "gist": "Static pages from ASSETS, stream calls gated by permission",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Streams are scoped by owner and stream id. Browser calls require same-origin; native CLI publishers may omit the Origin header."
+      },
+      {
+        "id": 5,
+        "title": "One publisher holds the write lease per stream",
+        "narration": "Each stream maps to one [CourseStreamRelay](node:t_do), which tracks three coordination primitives:\n\n- **Lease**: allows only one active publisher at a time (30 seconds default, renewed periodically).\n- **epoch**: regenerated on instance restart to separate connections before and after restarts.\n- **seq**: increments on every accepted snapshot, patch, or teaching action so readers preserve order.\n\nNew readers receive `hello` first. If the relay holds a complete diagram, it immediately sends a `snapshot`; otherwise it asks the publisher to resend.",
+        "focus": [
+          "t_do",
+          "t_pub",
+          "t_viewer"
+        ],
+        "points": [
+          {
+            "id": "p5_hello",
+            "title": "Connect with hello, then deliver the diagram",
+            "text": "`hello` reports the relay's current `epoch` and position. When a retained diagram exists, a `snapshot` follows immediately; otherwise the viewer waits for the publisher.",
+            "focus": [
+              "t_do",
+              "t_viewer"
+            ],
+            "gist": "Snapshots replay only when a full diagram is retained"
+          },
+          {
+            "id": "p5_lease",
+            "title": "Acquire a lease before writing",
+            "text": "Leases bind to publisher identity; only the holder can publish while active. Publishers renew via `lease`, and a new lease must begin with a full snapshot.",
+            "focus": [
+              "t_do",
+              "t_pub"
+            ],
+            "gist": "Lease requests prevent concurrent writer conflicts"
+          },
+          {
+            "id": "p5_required",
+            "title": "Control channel asks for missing snapshots",
+            "text": "`snapshot-required` flows over `publisher-events` to the publisher. It does not advance `seq`, and bursts of requests are coalesced.",
+            "focus": [
+              "t_do",
+              "t_pub"
+            ],
+            "gist": "Control SSE requests full snapshots on demand"
+          }
+        ],
+        "gist": "Leases guard writes; epoch and seq guard ordering",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Connection tables and coordination state stay in memory. The last verified diagram is stored separately so restarts recover cleanly."
+      },
+      {
+        "id": 6,
+        "title": "Readers still see the last version when the author is offline",
+        "narration": "The [Durable Object](node:t_do) persists the last verified full diagram under [retained-course-v1](node:t_store) in its SQLite-backed storage.\n\nOn restart, the relay reloads this record. Even when the author's publisher is offline, new readers still receive the latest published version. No revision history, reader positions, or publish keys are stored here.",
+        "focus": [
+          "t_do",
+          "t_store"
+        ],
+        "points": [
+          {
+            "id": "p6_offline",
+            "title": "Server replays the retained full snapshot",
+            "text": "The relay reads the retained record and sends it over the normal SSE stream. Author offline does not mean reader offline — loading the app still requires the web assets.",
+            "focus": [
+              "t_store",
+              "t_do",
+              "t_viewer",
+              "te_sse"
+            ],
+            "gist": "Published diagrams stay live without a running publisher"
+          },
+          {
+            "id": "p6_patch",
+            "title": "Patches merge and verify before saving",
+            "text": "The relay merges incoming patches into the retained diagram and validates the result before saving. If merging or hash verification fails, it clears the retained copy and forwards the patch; the browser rejects invalid state and awaits a full snapshot.",
+            "focus": [
+              "t_do",
+              "t_store"
+            ],
+            "gist": "Merged patches must pass full verification"
+          }
+        ],
+        "gist": "Durable Object retains the latest verified snapshot",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Storage is scoped to the Durable Object itself. Rolling back to an earlier version simply means republishing the older file."
+      },
+      {
+        "id": 7,
+        "title": "Show the cached diagram first, then apply live updates",
+        "narration": "The [stream viewer](node:t_viewer) first restores the last cached diagram from [IndexedDB](node:t_cache), then queries `context` and connects to SSE.\n\nCaches are isolated by owner and stream id. Network updates must pass validation and write to IndexedDB before rendering. If storage fails, the page keeps the last valid version, surfaces a storage error, and pauses further updates.",
+        "focus": [
+          "t_viewer",
+          "t_cache",
+          "t_router"
+        ],
+        "points": [
+          {
+            "id": "p7_cache",
+            "title": "Each stream keeps an isolated cache entry",
+            "text": "Entries store `ownerId`, `streamId`, and `courseRevision`. Patch writes verify the base revision so a stale tab cannot overwrite a newer revision; full snapshots write directly.",
+            "focus": [
+              "t_cache"
+            ],
+            "gist": "Stale tabs cannot overwrite newer versions"
+          },
+          {
+            "id": "p7_limits",
+            "title": "Storage failures surface explicitly",
+            "text": "Database timeouts, blocked upgrades, or quota errors return an explicit failure. The page retains the last valid diagram instead of silently dropping persistence.",
+            "focus": [
+              "t_viewer",
+              "t_cache"
+            ],
+            "gist": "Keep last good view and report storage errors"
+          }
+        ],
+        "gist": "Browser caches each stream in IndexedDB",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Caching lets repeat visits paint immediately before SSE connects, without claiming full offline first-load support or silently degrading on write errors."
+      },
+      {
+        "id": 8,
+        "title": "Compute layout coordinates, then sketch on Excalidraw",
+        "narration": "Once a diagram arrives, the browser turns structure into geometry:\n\n1. [ELK](node:t_layout) computes grouped node positions inside a Web Worker; when no precomputed layout is available, rendering falls back to dagre.\n2. `fixRoutes` inspects edges that cross boxes, unrelated groups, or detour widely, replacing routes only when a cleaner path exists.\n3. The [layout cache](node:t_lcache) reuses valid coordinates by content key to skip redundant computation.\n4. `toSkeleton` turns coordinates into hand-drawn [Excalidraw elements](node:t_canvas).",
+        "focus": [
+          "t_layout",
+          "t_lcache",
+          "t_canvas"
+        ],
+        "points": [
+          {
+            "id": "p8_elk",
+            "title": "Lay out nested groups before placing nodes",
+            "text": "ELK solves nested groups layer by layer, supporting per-group flow directions. Without a precomputed layout, dagre serves as the fallback.",
+            "focus": [
+              "t_layout"
+            ],
+            "gist": "Groups are first-class layout containers"
+          },
+          {
+            "id": "p8_route",
+            "title": "Reroute lines that cut through boxes",
+            "text": "Route fixing balances edge length, bends, crossings, and box overlaps. It improves obstructed paths without promising zero crossings in dense graphs.",
+            "focus": [
+              "t_layout"
+            ],
+            "gist": "Clarity over obstructed lines"
+          },
+          {
+            "id": "p8_cache",
+            "title": "Reuse layouts only on valid cache hits",
+            "text": "`localStorage` holds up to 8 layouts alongside a 24-entry in-memory cache. Key mismatches, schema failures, evictions, or unavailable storage trigger recomputation.",
+            "focus": [
+              "t_layout",
+              "t_lcache"
+            ],
+            "gist": "Cache hit reuses; miss recomputes cleanly"
+          }
+        ],
+        "gist": "ELK lays out, fixRoutes cleans edges, Excalidraw draws",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "ELK runs in a background Worker while `fixRoutes` runs on the main thread, so layout work is split between Worker and main thread."
+      },
+      {
+        "id": 9,
+        "title": "Click any box to read its explanation",
+        "narration": "Readers can step sequentially or click any node directly. The [explanation card](node:t_card) displays matching prose while the [canvas](node:t_canvas) highlights the relevant scope.\n\n`focus` selects what lights up and smoothly frames the camera on transition. `←` / `→` move between steps and `↑` / `↓` move between sub-points. Arrow keys stay with the canvas when an element is selected, and inputs or menus keep their own key bindings.",
+        "focus": [
+          "t_canvas",
+          "t_card"
+        ],
+        "points": [
+          {
+            "id": "p9_focus",
+            "title": "Explanations bind directly to canvas elements",
+            "text": "`focus` can name nodes, edges, and groups. Selecting a group includes its descendants, and edges whose endpoints are both focused highlight together.",
+            "focus": [
+              "t_card",
+              "t_canvas"
+            ],
+            "gist": "Text and highlighted region stay locked together"
+          },
+          {
+            "id": "p9_keys",
+            "title": "Navigate steps and sub-points with arrow keys",
+            "text": "`←` / `→` switch steps and `↑` / `↓` switch sub-points. The viewer captures navigation keys without hijacking inputs, menus, or selected canvas elements.",
+            "focus": [
+              "t_card"
+            ],
+            "gist": "Keyboard-first step and sub-point navigation"
+          }
+        ],
+        "gist": "Steps, sub-points, and canvas focus stay in sync",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "Highlighting adjusts element stroke and fill directly without adding overlay boxes. When focus covers over 80% of a diagram, dimming is skipped because the whole canvas is already in focus."
+      },
+      {
+        "id": 10,
+        "title": "App deploys and diagram pushes ship independently",
+        "narration": "Merging to [GitHub main](node:t_main) triggers [Workers Builds](node:t_builds) to build and deploy the product app.\n\n- `build:stream` emits static assets, including the bundled self-explainer JSON used on demo.\n- The deploy script uploads a new Worker version and routes 100% of traffic to it.\n- [ASSETS](node:t_assets) serves the updated frontend to browsers.\n\nLive stream diagrams publish separately, so content edits never wait on an app redeploy.",
+        "focus": [
+          "t_main",
+          "t_builds",
+          "t_assets",
+          "t_demo"
+        ],
+        "points": [
+          {
+            "id": "p10_assets",
+            "title": "Immutable asset caching and open iframe embedding",
+            "text": "`/assets/*` and Excalidraw assets carry a 1-year immutable cache header. The product omits `X-Frame-Options` and CSP `frame-ancestors` so external sites can embed it via iframe.",
+            "focus": [
+              "t_assets"
+            ],
+            "gist": "Static assets cache aggressively; iframes are allowed"
+          },
+          {
+            "id": "p10_secret",
+            "title": "Publish keys are configured out of band",
+            "text": "The Worker reads its publish key from Worker secrets. Reader pages never see it, and pushing new diagrams never touches app code.",
+            "focus": [
+              "t_builds",
+              "t_router"
+            ],
+            "gist": "Publishing secrets stay isolated from app code"
+          }
+        ],
+        "gist": "Merge main to deploy the app; push streams to update diagrams",
+        "kind": "detail",
+        "diagram": "module",
+        "analysis": "This pipeline deploys demo.turing.cztcode.com and vllm.turing.cztcode.com. The marketing site turing.cztcode.com runs on a separate Worker and embeds this demo on its homepage."
+      }
+    ],
+    "legend": [
+      {
+        "style": "dashed",
+        "color": "red",
+        "label": "Cross-process / network handoff"
+      },
+      {
+        "style": "solid",
+        "color": "green",
+        "label": "Inside author machine"
+      },
+      {
+        "style": "solid",
+        "color": "violet",
+        "label": "Inside browser"
+      },
+      {
+        "style": "solid",
+        "color": "yellow",
+        "label": "Code & static site deploy"
+      }
+    ],
+    "sourceRepo": {
+      "owner": "CZT0",
+      "repo": "turing",
+      "commit": "d197a51d4297b9478b1b95d0a1d31728d92988b4"
+    }
+  }
+}

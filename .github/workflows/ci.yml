@@ -1,0 +1,144 @@
+# 合并前全套（快档）分片并行：1 片跑 tsc + 单测 + 构建 + ELK（VERIFY_PART=unit），
+# 4 片按 spec 分 e2e（VERIFY_PART=e2e + E2E_SHARD=k/4，按 scripts/e2e/spec-weights.json 里 CI 上实测的每 spec 耗时均衡）。
+# PR 上不自动跑（按分钟计费，每次全套约 25 分钟额度）：手动 scripts/gh/ci-run.sh <PR>，或 Actions → ci → Run workflow 选分支；
+# scripts/gh/merge-pr.sh 合并前对已审 head 自动触发一次并等全绿（MERGE_LOCAL_VERIFY=1 时改回本地全套）。main push 不再自动跑（2026-11-12 产品决定：只保留手动触发；部署由 Cloudflare 从 main 自动构建，不依赖本 workflow）。
+# 不需要任何 secret：课程用仓库里的 fixture，/api 在浏览器里代答。
+# 浏览器：官方 Playwright 镜像自带同版本浏览器、字体和系统库（就是浏览器缓存，不再每次下载）；pnpm store 由 setup-node 缓存。
+# 同一分支再触发会取消旧运行；每片最多 20 分钟。
+name: ci
+on:
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: 只跑这些 e2e spec（空格分隔，按名字包含匹配；留空跑全套）
+        required: false
+        default: ''
+      repeat:
+        description: 只跑指定 spec 时每个跑几遍（1–50，排查偶发用）
+        required: false
+        default: '1'
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.part == 'unit' && '单测+构建' || format('e2e {0}/4', matrix.shard) }}
+    if: ${{ !inputs.specs }}
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: unit
+            shard: 0
+          - { part: e2e, shard: 1 }
+          - { part: e2e, shard: 2 }
+          - { part: e2e, shard: 3 }
+          - { part: e2e, shard: 4 }
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        if: matrix.part == 'unit'
+        with:
+          python-version: '3.12'
+      - name: Install Python test dependencies
+        if: matrix.part == 'unit'
+        run: python -m pip install -r scripts/requirements-test.txt
+      - run: pnpm install --frozen-lockfile --prod=false
+      - name: Lint
+        if: matrix.part == 'unit'
+        run: pnpm run lint
+      - name: Install isolated Workers test runtime
+        if: matrix.part == 'unit'
+        run: |
+          mkdir -p "$RUNNER_TEMP/turing-miniflare"
+          cp .github/worker-runtime/package.json .github/worker-runtime/pnpm*.yaml "$RUNNER_TEMP/turing-miniflare/"
+          pnpm --dir "$RUNNER_TEMP/turing-miniflare" install --frozen-lockfile --prod=false
+      - name: Check Playwright image version
+        run: node -e "require('node:assert/strict').equal(require('playwright/package.json').version, '1.64.1', 'Update the CI image with Playwright')"
+      - name: 单测 + 构建
+        if: matrix.part == 'unit'
+        run: node scripts/verify.mjs
+        timeout-minutes: 15
+        env:
+          VERIFY_PART: unit
+          UNIT_CONC: 2
+          TURING_MINIFLARE_MODULE: ${{ runner.temp }}/turing-miniflare/node_modules/miniflare/dist/src/index.js
+      - name: e2e 分片
+        id: e2e
+        if: matrix.part == 'e2e'
+        run: node scripts/verify.mjs
+        timeout-minutes: 15
+        env:
+          VERIFY_PART: e2e
+          E2E_SHARD: ${{ matrix.shard }}/4
+          CONC: 2
+          E2E_OUT: ${{ runner.temp }}/e2e
+      - name: 失败截图
+        if: (failure() || steps.e2e.outputs.recorded_failure == 'true') && matrix.part == 'e2e'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-${{ matrix.shard }}
+          path: ${{ runner.temp }}/e2e/
+          if-no-files-found: ignore
+          retention-days: 7
+  # 手动触发时给了 specs：只开 1 个 e2e job 跑这些 spec（可重复 N 遍），不跑单测和其余分片，省额度。
+  # 这种运行不算合并前全套：「全部通过」会失败，merge-pr.sh 也不会把它当成全绿。
+  focus:
+    name: e2e 指定 spec
+    if: ${{ inputs.specs }}
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod=false
+      - run: pnpm run build:cloud
+      - name: e2e 指定 spec
+        id: e2e
+        timeout-minutes: 15
+        run: node scripts/e2e/run.mjs $SPECS
+        env:
+          SPECS: ${{ inputs.specs }}
+          E2E_REPEAT: ${{ inputs.repeat }}
+          TIER: fast
+          DIST: dist
+          CONC: 2
+          E2E_OUT: ${{ runner.temp }}/e2e
+      - name: 失败截图
+        if: failure() || steps.e2e.outputs.recorded_failure == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-focus
+          path: ${{ runner.temp }}/e2e/
+          if-no-files-found: ignore
+          retention-days: 7
+  all:
+    name: 全部通过
+    needs: [test, focus]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      # 只有全套（test 全绿、没跑 focus）才算通过。
+      - run: test "${{ needs.test.result }}" = success && test "${{ needs.focus.result }}" = skipped

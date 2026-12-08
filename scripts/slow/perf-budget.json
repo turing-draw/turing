@@ -1,0 +1,11 @@
+{
+  "_说明": "4x CPU、iPad 1180x820 DPR2 触屏，中位数。阈值约为 2026-11-04 实测值的 1.6–2 倍，防抖动误报；真实变慢一倍才会报。",
+  "readyMs": 2600,
+  "fcpMs": 2500,
+  "loadLongTotalMs": 3200,
+  "jsFirstScreenGzKB": 600,
+  "jsAllGzKB": 4200,
+  "inp": { "step": 450, "point": 400, "toFlow": 450, "flowStep": 450, "link": 450, "toModule": 400, "canvas": 650 },
+  "idleScriptMs": 600,
+  "idleFullCalls": 0
+}

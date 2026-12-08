@@ -1,0 +1,36 @@
+node_modules/
+node_modules
+dist/
+/run/
+backups/
+.env*
+!.env.example
+chrome-profile/
+logs/
+*.log
+*.png
+!public/**/*.png
+*.tgz
+*.tsbuildinfo
+.wrangler/
+*.pid
+probe*.tmp.mjs
+dist-*
+
+# 本地凭据和密钥，绝不提交
+.dev.vars
+*cookie*
+cookies*.json
+auth.json
+*.pem
+*.key
+.DS_Store
+
+# 内部材料与运行产物，绝不提交 / internal material and run artifacts, never commit
+/review/
+/user-review/
+/evidence/
+/docs/evidence/
+/backups/
+/content/sessions/*.json
+!/content/sessions/turing-self.json

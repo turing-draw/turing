@@ -1,0 +1,5 @@
+# Keep the existing CI Workers runtime isolated from the application dependencies.
+strictDepBuilds: true
+allowBuilds:
+  workerd@1.20260128.0: true
+  sharp@0.34.5: true

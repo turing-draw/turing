@@ -1,0 +1,16 @@
+{
+  "id": "desktop-priority-20261120",
+  "authorization": "Jellow，2026-11-20 22:55 UTC+8：「按电脑优先调整本次发布标准，电脑测试必须通过，iPad 已知失败保留记录但不阻塞发布，然后上线。」",
+  "knownFailure": {
+    "spec": "deck-card-aim",
+    "viewport": "ipad 1180×820",
+    "point": "point_02_07",
+    "box": "station_011",
+    "messagePrefix": "ipad: 7/7 高亮框 station_011 在画面里且不在卡片下",
+    "errorName": "AssertionError",
+    "errorCode": "ERR_ASSERTION",
+    "failureKind": "test-failure"
+  },
+  "evidence": "/home/box/run/cx673-pc-test-p0-r3-20261120/evidence/baseline/e2e-results.json",
+  "restore": "iPad 横屏讲解卡布局修复并通过电脑与 iPad 验收后，移除此项豁免，恢复 required。"
+}

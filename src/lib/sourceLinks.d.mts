@@ -1,0 +1,10 @@
+import type { SourceRepo } from './types';
+export const DEFAULT_SOURCE_REPO: null;
+export function parseSourceLocation(src: unknown): { path: string; line: number } | null;
+export function checkSourceRepo(repo: unknown): SourceRepo;
+export function checkSourceFields(kind: string, item: { id: string; code?: unknown; src?: unknown; refs?: unknown }): void;
+export function normalizeSourceFields(kind: string, item: { id: string; code?: unknown; src?: unknown; refs?: unknown }): void;
+export function isAllowedSourceUrl(value: unknown): boolean;
+export function githubSourceUrl(src: unknown, sourceRepo?: SourceRepo): string | null;
+export function normalizeSourceRoot(root: unknown): string | null;
+export function ideSourceUrl(src: unknown, root: unknown, ide: unknown): string | null;

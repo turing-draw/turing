@@ -1,0 +1,17 @@
+{
+ "note": "连线指标基线：按图内容哈希索引，只含聚合数字。UPDATE=1 node scripts/test-edge-metrics.mjs 重新生成",
+ "rows": {
+  "6633c2ea0f5f4678": {
+   "edges": 18,
+   "bendsTotal": 34,
+   "bendsMax": 8,
+   "edges4plus": 4,
+   "crossings": 0,
+   "nodeHits": 0,
+   "groupHits": 0,
+   "overlapLen": 159,
+   "areaM": 3.4,
+   "ms": 259
+  }
+ }
+}
