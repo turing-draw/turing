@@ -89,9 +89,11 @@ test('CLI validation enforces schema, stream envelope ceiling, safe diagnostics,
     const bare = await loadAndValidateInput(bareFile);
     assert.equal(bare.streamId, 'api-gateway');
     assert.equal(bare.session.sessionId, 'api-gateway');
-    assert.equal(bare.stats.nodes, 5);
-    assert.equal(bare.stats.steps, 2);
-    assert.equal(bare.stats.points, 3);
+    assert.equal(bare.stats.diagrams, 2);
+    assert.equal(bare.stats.nodes, 15);
+    assert.equal(bare.stats.steps, 3);
+    assert.equal(bare.stats.points, 6);
+    assert.deepEqual(bare.warnings, [], 'Built-in EXAMPLE_LESSON must pass with zero warnings');
 
     // Distinct non-ASCII filenames must not collide on "default".
     const zh1 = join(dir, '架构图.json');
@@ -142,6 +144,95 @@ test('CLI validation enforces schema, stream envelope ceiling, safe diagnostics,
 
     // Invalid explicit streamId must fail fast.
     await assert.rejects(() => loadAndValidateInput(bareFile, { streamId: '../escape' }), /Invalid --id/);
+
+    // Authoring quality diagnostics + --strict mode (including adversarial normalization edge cases).
+    const noisy = JSON.parse(JSON.stringify(EXAMPLE_LESSON));
+    noisy.steps[0].focus.push('typo_missing_node'); // input-normalized (strict)
+    noisy.steps.reverse(); // out-of-order steps must still match by step.id
+    noisy.steps.push({ ...EXAMPLE_LESSON.steps[0], title: 'Dup step' }); // duplicate step id (strict)
+    noisy.nodes[0].takeaway = 'This takeaway exceeds twelve chars and gets dropped'; // dropped takeaway (strict)
+    noisy.nodes[1].module = 'nonexistent_module'; // dropped module ref (strict)
+    noisy.diagrams[0].title = 'Very Long Desktop Tab Title Example'; // tab-title-long (advisory, <=40 schema limit)
+    noisy.diagrams[1].short = 42; // invalid short type (strict)
+    noisy.groups.push({ id: 'g_dup', label: 'Dup Parent', children: ['m_relay'], diagram: 'module', step: 1 }); // multiple-group-parents (strict)
+    noisy.groups[2].band = 9; // band-ignored on nested group (advisory)
+    noisy.steps.find(s => s.id === 3).points[0].focus.push('m_relay'); // partial off-canvas focus (strict)
+    noisy.nodes[0].label = 'Very long node label line one\nline two\nline three\nline four\nline five'; // label-heavy (advisory)
+    const noisyFile = join(dir, 'noisy.json');
+    await writeFile(noisyFile, JSON.stringify(noisy));
+    const noisyRes = await loadAndValidateInput(noisyFile);
+    const codes = new Set(noisyRes.warnings.map(w => w.code));
+    for (const expected of ['input-normalized', 'multiple-group-parents', 'band-ignored', 'target-off-canvas', 'label-heavy', 'tab-title-long']) {
+      assert.ok(codes.has(expected), `Expected warning code ${expected}, got ${[...codes].join(', ')}`);
+    }
+    const normMsgs = noisyRes.warnings.filter(w => w.code === 'input-normalized').map(w => w.message).join('\n');
+    assert.match(normMsgs, /typo_missing_node/, 'Out-of-order step must still catch dropped focus ID');
+    assert.match(normMsgs, /Takeaway/, 'Dropped >12-char takeaway must be reported');
+    assert.match(normMsgs, /Duplicate effective step id/, 'Duplicate step ID must be reported');
+    assert.match(normMsgs, /module reference/, 'Dropped invalid module ref must be reported');
+
+    // Implicit step ID collision, numeric-string step ID collision, and >30 points on implicit-ID step.
+    for (const [label, steps] of [
+      ['implicit-dup', [{ title: 'First' }, { id: 1, title: 'Dropped' }]],
+      ['string-dup', [{ id: '1', title: 'First' }, { id: 1, title: 'Dropped' }]],
+      ['implicit-31-points', [{ title: 'Many', points: Array.from({ length: 31 }, (_, i) => ({ id: `p${i}`, title: `P${i}`, text: 'T' })) }]],
+    ]) {
+      const f = join(dir, `${label}.json`);
+      await writeFile(f, JSON.stringify({ title: 'Step Norm', nodes: [{ id: 'n', label: 'N', step: 1 }], edges: [], steps }));
+      const strictRun = await runCliBin(['validate', f, '--strict', '--json']);
+      assert.equal(strictRun.code, 1, `Expected --strict failure for ${label}`);
+      const strictBody = JSON.parse(strictRun.stdout);
+      assert.ok(strictBody.warnings.some(w => w.code === 'input-normalized' && w.severity === 'strict'), `Expected strict input-normalized for ${label}`);
+    }
+
+    // Empty visual group (only scope note) and zero node: links on multi-step lesson.
+    const noLinks = {
+      title: 'Zero Links & Wide Band',
+      direction: 'TB',
+      rootDirection: 'down',
+      nodes: [
+        { id: 'n1', label: 'Node One', step: 1 },
+        { id: 'n2', label: 'Node Two', step: 1 },
+        { id: 'n3', label: 'Node Three', step: 1 },
+        { id: 'n4', label: 'Node Four', step: 1 },
+        { id: 'n5', label: 'Node Five', step: 1 },
+        { id: 'n_scope', label: 'Scope note', kind: 'note', role: 'scope', step: 1 },
+      ],
+      groups: [
+        { id: 'g_wide', label: 'Wide Row', children: ['n1', 'n2', 'n3', 'n4', 'n5'], direction: 'LR', band: 1, step: 1 },
+        { id: 'g_empty', label: 'Scope Only', children: ['n_scope'], band: 2, step: 1 },
+      ],
+      edges: [
+        { id: 'e1', from: 'n1', to: 'n2', step: 1 },
+        { id: 'e2', from: 'n2', to: 'n3', step: 1 },
+        { id: 'e3', from: 'n3', to: 'n4', step: 1 },
+        { id: 'e4', from: 'n4', to: 'n5', step: 1 },
+      ],
+      steps: [
+        { id: 1, title: 'First step', narration: 'Prose with no canvas links.', focus: ['g_empty'] },
+        { id: 2, title: 'Second step', narration: 'More prose with no links.', focus: ['n1', 'n2'] },
+      ],
+    };
+    const noLinksFile = join(dir, 'no-links.json');
+    await writeFile(noLinksFile, JSON.stringify(noLinks));
+    const noLinksRes = await loadAndValidateInput(noLinksFile);
+    const nlCodes = new Set(noLinksRes.warnings.map(w => w.code));
+    assert.ok(nlCodes.has('no-node-links'), 'Expected no-node-links warning');
+    assert.ok(nlCodes.has('band-row-wide'), 'Expected band-row-wide warning');
+    assert.ok(nlCodes.has('target-off-canvas'), 'Expected non-visual empty group in focus to trigger target-off-canvas');
+
+    const relaxedCli = await runCliBin(['validate', noisyFile, '--json']);
+    assert.equal(relaxedCli.code, 0);
+    assert.equal(JSON.parse(relaxedCli.stdout).ok, true);
+    assert.ok(JSON.parse(relaxedCli.stdout).warnings.length >= 8);
+
+    const strictCli = await runCliBin(['validate', noisyFile, '--strict', '--json']);
+    assert.equal(strictCli.code, 1);
+    assert.equal(JSON.parse(strictCli.stdout).ok, false);
+
+    const strictCleanCli = await runCliBin(['validate', bareFile, '--strict', '--json']);
+    assert.equal(strictCleanCli.code, 0);
+    assert.equal(JSON.parse(strictCleanCli.stdout).ok, true);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

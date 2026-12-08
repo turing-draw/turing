@@ -8,31 +8,29 @@ description: >-
 
 # Turing Diagram Authoring Skill
 
-Use the `turing` CLI (installed via `npm i -g turing-draw`) to draw, validate, and live-update interactive step-by-step diagrams in the user's local browser.
+Use the `turing` CLI (`npm i -g turing-draw`) to turn real source code or complex systems into clear, verifiable, step-by-step Excalidraw diagrams in the user's local browser.
 
-## Quick Flow
+## Execution Order
 
-1. **Ensure the CLI is available** (`turing --version`). If missing, install with `npm i -g turing-draw` (or run via `npx turing-draw`).
-2. **Read the authoritative schema & method** when starting a session:
+1. **Read the compact guide first** (read `--example` when authoring multi-diagram/frames for the first time, `--schema` when checking fields):
    ```sh
    turing guide
    ```
-3. **Break down the material first**:
-   - Pick one concrete, representative scenario (a request, command, state transition, or pipeline).
-   - Keep node labels short (1–3 lines); use `groups` for process/module boundaries; put detailed explanation in `steps[].narration` / `points[].text` (facts) and `analysis` / `more` (trade-offs & citations).
-   - Limit each sub-point's direct `focus` to ~5 nodes/groups plus connecting edges so auto-framing stays legible.
-   - Bind prose to canvas objects using `[Label](node:<id>)` and glossary definitions using `[Term](term:<key>)`.
-   - Match the user's language (Chinese or English).
-4. **Write the Lesson JSON and validate**:
+2. **Draft 3–7 plain-text handoff lines from real code BEFORE writing JSON**:
+   - Fix one concrete version/commit, input, initial state, and endpoint; name the tracked object(s).
+   - For each handoff, record: `who owns what -> under what condition -> hands to whom -> what changed vs what has NOT happened yet [file:line]`.
+   - Include at least one real branch condition that changes the outcome and one invariant (queue indices, actual compiler output tree, or observable protocol states).
+   - Cite only verified files/lines in the target commit; omit `refs` and mark inferences when unverified.
+3. **Keep diagrams compact and scannable**:
+   - Default to `direction: "TB"` and `rootDirection: "down"`, with 2–3 top-level `band` rows and short 2–3 node groups in `LR` (aim for <=3 short nodes across an entire band row).
+   - Keep node labels to 1–2 short lines (`<=12` CJK or `<=20` ASCII chars/line); keep `takeaway` to `<=12` single-line chars; keep multi-diagram `title` short and set distinct `short`.
+   - Mark return/retry edges with `back: true` (keeping true `from → to`). Focus 1–2 adjacent handoffs (2–5 direct nodes) per sub-point or frame.
+4. **Validate strictly and fix warnings**:
    ```sh
-   turing validate ./diagram.json
+   turing validate ./diagram.json --strict
    ```
-   Fix any reported schema, diagram, `node:`, or `term:` link errors before drawing.
-5. **Render locally and return the link**:
+5. **Draw locally, inspect, and iterate**:
    ```sh
    turing draw ./diagram.json --id <topic-slug>
    ```
-   This starts the local single-port Turing server (`127.0.0.1`, data never leaves the machine) and prints a browser URL such as `http://127.0.0.1:4789/?stream=<topic-slug>`. Send that URL to the user.
-6. **Handle follow-up questions in place**:
-   - Edit the same JSON file (add/expand nodes, groups, edges, or steps while preserving existing IDs).
-   - Re-run `turing draw ./diagram.json --id <topic-slug>` — already-open browser tabs redraw in place over SSE without refreshing.
+   Verify the overview and a branch card (visibility, no clipped focus nodes, clickable `node:` / `term:` links) before sending the URL. On follow-ups, edit the same JSON (keeping IDs) and re-run `turing draw ./diagram.json --id <topic-slug>` so open tabs redraw in place.

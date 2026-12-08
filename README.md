@@ -14,7 +14,7 @@ Requires Node.js 22+.
 ```sh
 npm i -g turing-draw
 turing guide                      # Authoring method, Lesson DSL schema & example JSON
-turing validate ./diagram.json    # Validate structure, diagrams, node: and term: links
+turing validate ./diagram.json --strict  # Validate schema, links & authoring quality
 turing draw ./diagram.json        # Start local 127.0.0.1 viewer + live SSE relay & print URL
 ```
 

@@ -15,6 +15,7 @@ import {
   streamCourseRevision,
   streamIdOK,
 } from '../../worker/stream-protocol.mjs';
+import { lintLessonQuality } from './lint.mjs';
 
 export class CliInputError extends Error {
   constructor(code, message) {
@@ -178,6 +179,7 @@ export async function loadAndValidateInput(filePath, { streamId: explicitId } = 
   }
 
   const lesson = enveloped.session.lesson;
+  const warnings = lintLessonQuality(rawLesson, lesson);
   const points = (lesson.steps ?? []).reduce((sum, s) => sum + (Array.isArray(s.points) ? s.points.length : 0), 0);
 
   return {
@@ -185,6 +187,7 @@ export async function loadAndValidateInput(filePath, { streamId: explicitId } = 
     streamId,
     session: enveloped.session,
     revision,
+    warnings,
     stats: {
       title: lesson.title,
       diagrams: lessonDiagrams(lesson).length,

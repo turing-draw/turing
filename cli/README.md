@@ -20,13 +20,15 @@ npm i -g turing-draw
 
 Paste this prompt into OpenClaw, Codex, or Claude Code:
 
-> Please use Turing to explain things to me with diagrams. First install its CLI with `npm i -g turing-draw`, then run `turing --help` and `turing guide` to learn the commands and diagram format. From now on, when I ask about something complex, break it into boxes and arrows with the `turing` CLI, draw it step by step, and send me the link.
+> Use Turing to explain how this project runs using one concrete input. First install `npm i -g turing-draw` if needed, then run `turing guide`. Trace the key handoffs and one condition that changes the outcome, validate with `turing validate --strict`, draw it with `turing draw`, open the diagram to check readability, and send me the link.
 
 ## Commands
 
 ```sh
-turing guide                                  # Print authoring guide, Lesson DSL schema, and example JSON
-turing validate ./diagram.json                # Validate structure, diagrams, node: and term: links
+turing guide                                  # Compact breakdown rules, layout budget, and workflow
+turing guide --example                        # 2-diagram, 15-node, 3-step reference JSON
+turing guide --schema                         # Full Lesson DSL schema & constraints
+turing validate ./diagram.json --strict       # Validate schema, links, and authoring diagnostics
 turing draw ./diagram.json --id my-topic      # Start local server (127.0.0.1), push diagram, print URL
 turing draw ./diagram.json --id my-topic --watch  # Live-update browser on every file edit
 turing list                                   # List saved local diagrams

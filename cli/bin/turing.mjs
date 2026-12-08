@@ -43,8 +43,11 @@ Usage:
   turing <command> [options]
 
 Commands:
-  guide [--method|--schema|--example]   Print the authoring guide, Lesson DSL schema, and a valid example JSON.
-  validate <file.json> [--json]         Validate Lesson DSL structure, diagrams, node: and term: links.
+  guide [section]                       Print the concise breakdown method, layout budget, and workflow.
+                                        Sections: --method | --layout | --workflow | --schema | --example | --all
+  validate <file.json> [--strict] [--json]
+                                        Validate schema, links, and quality diagnostics.
+                                        --strict fails on schema errors and strict warnings (advisory exits 0).
   draw <file.json> [options]            Validate, ensure local server is running, push diagram, and print URL.
   serve [--port N] [--daemon]           Start the local single-port viewer & SSE relay (127.0.0.1 only).
   list [--json]                         List locally saved diagrams and their URLs.
@@ -63,8 +66,9 @@ Global options:
   -v, --version      Show CLI version.
 
 For AI agents:
-  Run \`turing guide\` before authoring your first diagram to learn the breakdown method,
-  strict Lesson DSL schema, and a minimal valid example.
+  1. Run \`turing guide\` first (compact breakdown rules + layout budget).
+  2. Run \`turing guide --example\` (2-diagram reference JSON) or \`--schema\` on demand.
+  3. Run \`turing validate <file.json> --strict\`, then \`turing draw\` and inspect before sharing the URL.
 `;
 
 function parsePort(raw) {
@@ -121,49 +125,60 @@ function parseFlags(argv, { valueFlags = new Set(), boolFlags = new Set() } = {}
 
 async function cmdGuide(argv) {
   const { flags, positional } = parseFlags(argv, {
-    boolFlags: new Set(['method', 'schema', 'example', 'workflow', 'all', 'help']),
+    boolFlags: new Set(['method', 'layout', 'schema', 'example', 'workflow', 'all', 'help']),
   });
   if (flags.help) {
-    process.stdout.write('Usage: turing guide [--method | --schema | --example | --workflow]\n');
+    process.stdout.write('Usage: turing guide [--method | --layout | --schema | --example | --workflow | --all]\n');
     return;
   }
   if (positional.length) {
     throw new CliInputError('invalid-arguments', `Unexpected argument for guide: ${positional[0]}`);
   }
-  const selected = ['method', 'schema', 'example', 'workflow'].filter(k => flags[k]);
+  const selected = ['method', 'layout', 'schema', 'example', 'workflow', 'all'].filter(k => flags[k]);
   if (selected.length > 1) {
     throw new CliInputError('invalid-arguments', 'Pass at most one section flag to `turing guide`.');
   }
-  process.stdout.write(renderGuide(selected[0] ?? 'all'));
+  const section = selected[0] === 'all' ? 'full' : (selected[0] ?? 'default');
+  process.stdout.write(renderGuide(section));
 }
 
 async function cmdValidate(argv) {
   const { flags, positional } = parseFlags(argv, {
     valueFlags: new Set(['id']),
-    boolFlags: new Set(['json', 'help']),
+    boolFlags: new Set(['strict', 'json', 'help']),
   });
   if (flags.help) {
-    process.stdout.write('Usage: turing validate <file.json> [--id <streamId>] [--json]\n');
+    process.stdout.write('Usage: turing validate <file.json> [--id <streamId>] [--strict] [--json]\n');
     return;
   }
   if (positional.length !== 1) {
-    throw new CliInputError('invalid-arguments', 'Usage: turing validate <file.json> [--json]');
+    throw new CliInputError('invalid-arguments', 'Usage: turing validate <file.json> [--strict] [--json]');
   }
   const result = await loadAndValidateInput(positional[0], { streamId: flags.id });
+  const strictViolations = result.warnings.filter(w => w.severity === 'strict');
+  const ok = !(flags.strict && strictViolations.length > 0);
   if (flags.json) {
     process.stdout.write(JSON.stringify({
-      ok: true,
+      ok,
+      strict: Boolean(flags.strict),
       file: result.file,
       streamId: result.streamId,
       revision: result.revision,
       stats: result.stats,
+      warnings: result.warnings,
     }, null, 2) + '\n');
+    if (!ok) process.exitCode = 1;
     return;
   }
   const s = result.stats;
+  const warnSummary = result.warnings.length ? ` · ${result.warnings.length} warning(s)` : '';
   process.stdout.write(
-    `OK · "${s.title}" · ${s.diagrams} diagram(s) · ${s.nodes} nodes · ${s.edges} edges · ${s.steps} steps (${s.points} points) · ${formatBytes(s.bytes)}\n`,
+    `${ok ? 'OK' : 'FAIL (strict)'} · "${s.title}" · ${s.diagrams} diagram(s) · ${s.nodes} nodes · ${s.edges} edges · ${s.steps} steps (${s.points} points) · ${formatBytes(s.bytes)}${warnSummary}\n`,
   );
+  for (const w of result.warnings) {
+    process.stderr.write(`  [${w.severity}:${w.code}] ${w.path}: ${w.message}\n    Fix: ${w.fix}\n`);
+  }
+  if (!ok) process.exitCode = 1;
 }
 
 async function cmdServe(argv, homeDir) {
@@ -283,14 +298,18 @@ async function cmdDraw(argv, homeDir) {
       revision: published.courseRevision,
       server: { pid: serverInfo.pid, port: serverInfo.port, started: serverInfo.started },
       stats: loaded.stats,
+      warnings: loaded.warnings,
     }, null, 2) + '\n');
     return;
   }
 
   const s = loaded.stats;
+  const warnHint = loaded.warnings.length
+    ? ` · ${loaded.warnings.length} quality warning(s) — run \`turing validate\` to inspect`
+    : '';
   process.stdout.write(`${url}\n`);
   process.stderr.write(
-    `Published "${s.title}" (stream=${loaded.streamId}, ${s.diagrams} diagram(s), ${s.nodes} nodes, ${s.steps} steps, rev=${published.courseRevision.slice(0, 8)})\n`,
+    `Published "${s.title}" (stream=${loaded.streamId}, ${s.diagrams} diagram(s), ${s.nodes} nodes, ${s.steps} steps, rev=${published.courseRevision.slice(0, 8)})${warnHint}\n`,
   );
 }
 
