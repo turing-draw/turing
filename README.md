@@ -53,17 +53,15 @@ The agent drafts the diagram JSON, checks schema/layout quality with `turing val
 
 ### CLI Commands
 
-```sh
-turing guide                                        # Breakdown rules, ELK layout budget, and workflow
-turing guide --example                              # 2-diagram, 15-node, 3-step reference JSON
-turing guide --schema                               # Full Lesson DSL schema and field limits
-turing validate ./diagram.json --strict             # Validate schema, links, and layout diagnostics
-turing draw ./diagram.json --id my-topic            # Start local 127.0.0.1 server, push diagram, print URL
-turing draw ./diagram.json --id my-topic --watch    # Live-update open browser tabs on every file save
-turing list                                         # List saved local diagrams
-turing status                                       # Check local server status
-turing stop                                         # Stop the local background server
-```
+| Command | Description |
+|---|---|
+| `turing guide` | Breakdown rules, ELK layout budget, and workflow |
+| `turing guide --example` | 2-diagram, 15-node, 3-step reference JSON |
+| `turing guide --schema` | Full Lesson DSL schema and field limits |
+| `turing validate <file> --strict` | Validate schema, links, and layout diagnostics |
+| `turing draw <file> --id <slug>` | Start local `127.0.0.1` server, push diagram, print URL |
+| `turing draw <file> --id <slug> --watch` | Live-update open browser tabs on every file save |
+| `turing list` / `status` / `stop` | List saved local diagrams, check status, or stop server |
 
 ## Live Examples
 

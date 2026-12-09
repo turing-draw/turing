@@ -53,17 +53,15 @@ Agent 会梳理交接路径、写出图解 JSON、通过 `turing validate --stri
 
 ### 常用 CLI 命令
 
-```sh
-turing guide                                        # 拆解方法、ELK 布局预算与工作流
-turing guide --example                              # 双图、15 节点、3 步参考 JSON 示例
-turing guide --schema                               # 完整 Lesson DSL 字段与上限规范
-turing validate ./diagram.json --strict             # 校验结构、链接与排版质量诊断
-turing draw ./diagram.json --id my-topic            # 启动本地 127.0.0.1 服务、推送图解并输出链接
-turing draw ./diagram.json --id my-topic --watch    # 监听文件改动，热更新已打开的浏览器标签
-turing list                                         # 查看本地已保存的图解列表
-turing status                                       # 查看本地后台服务状态
-turing stop                                         # 停止本地后台服务
-```
+| 命令 | 说明 |
+|---|---|
+| `turing guide` | 拆解方法、ELK 布局预算与工作流 |
+| `turing guide --example` | 双图、15 节点、3 步参考 JSON 示例 |
+| `turing guide --schema` | 完整 Lesson DSL 字段与上限规范 |
+| `turing validate <file> --strict` | 校验结构、链接与排版质量诊断 |
+| `turing draw <file> --id <slug>` | 启动本地 `127.0.0.1` 服务、推送图解并输出链接 |
+| `turing draw <file> --id <slug> --watch` | 监听文件改动，热更新已打开的浏览器标签 |
+| `turing list` / `status` / `stop` | 查看本地已保存图解、服务状态或停止后台服务 |
 
 ## 在线示例
 

@@ -35,17 +35,15 @@ Paste this prompt into OpenClaw, Codex, or Claude Code:
 
 ## Commands
 
-```sh
-turing guide                                        # Breakdown rules, layout budget, and workflow
-turing guide --example                              # 2-diagram, 15-node, 3-step reference JSON
-turing guide --schema                               # Full Lesson DSL schema & constraints
-turing validate ./diagram.json --strict             # Validate schema, links, and authoring diagnostics
-turing draw ./diagram.json --id my-topic            # Start local server (127.0.0.1), push diagram, print URL
-turing draw ./diagram.json --id my-topic --watch    # Live-update browser on every file edit
-turing list                                         # List saved local diagrams
-turing status                                       # Check local server status
-turing stop                                         # Stop the local background server
-```
+| Command | Description |
+|---|---|
+| `turing guide` | Breakdown rules, layout budget, and workflow |
+| `turing guide --example` | 2-diagram, 15-node, 3-step reference JSON |
+| `turing guide --schema` | Full Lesson DSL schema & constraints |
+| `turing validate <file> --strict` | Validate schema, links, and authoring diagnostics |
+| `turing draw <file> --id <slug>` | Start local `127.0.0.1` server, push diagram, print URL |
+| `turing draw <file> --id <slug> --watch` | Live-update browser on every file edit |
+| `turing list` / `status` / `stop` | List local diagrams, inspect status, or stop server |
 
 Local preview runs strictly on `127.0.0.1`. Your diagrams stay on your machine (`~/.turing/`).
 
