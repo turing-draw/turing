@@ -10,6 +10,7 @@ logs/
 *.log
 *.png
 !public/**/*.png
+!docs/assets/**/*.png
 *.tgz
 *.tsbuildinfo
 .wrangler/
