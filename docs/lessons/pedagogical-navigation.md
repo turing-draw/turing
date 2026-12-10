@@ -51,7 +51,7 @@ interface LessonFrame {
 | 下一／上一景 | 正文所属步骤与子点、图 | 更新本景 title/text/focus/相机；停止旧演示，不自动播放 |
 | 实时更新 | 合法选择与当前相机 | 更新规划，索引越界时钳制；不抢相机 |
 
-笔记模式切图后显示当前图的笔记目录，同时保留讲解选择；学习模式保留正在阅读的讲解面板。错误手选图上仍保留正文，并说明目标图。图标签仍是用户主动操作。记忆只在本页会话中保存；本轮没有实现刷新／重启后的持久续读。实时重排分镜保留合法序号，尚未按稳定 frame.id 追踪同一概念。
+手选切图时保留当前正在阅读的讲解面板；若当前讲解在另一张图，保留正文并提示目标图。图标签仍是用户主动操作。记忆只在本页会话中保存；本轮没有实现刷新／重启后的持久续读。实时重排分镜保留合法序号，尚未按稳定 frame.id 追踪同一概念。
 
 ## 可证伪的验收
 
@@ -64,6 +64,6 @@ interface LessonFrame {
 5. **几何与教学分开**：增加长折线绕路后教学景数不变；每个默认镜头至少新增一个可读对象。演示的真实逐帧点仍落在原箭头及安全区，reverse/direction、作者边次序、重复与停止清理仍有效。不再要求教学镜头覆盖原折线全部中段。
 6. **范围诚实**：本地 Chromium 触屏模拟不等于真机 iPad Safari；显式测试分镜示例不等于已集成最终课程；实现者验证不证明真人学会。
 
-相关回归：`test-semantic-frames.mjs`、`test-point-framing.mjs`；浏览器 `learning-position`、`semantic-overview`、`route-continuation`、`demo-viewport`、`subpoint-framing`、`framing-context`。聚合入口仍是 `npm run verify`。未配置 lint 命令时写明未运行，不能把类型检查改名为 lint。保留初次失败与修正原因；不要删除反例断言或加延迟重跑至绿。
+相关回归：`test-semantic-frames.mjs`、`test-point-framing.mjs`；浏览器 `learning-position`、`semantic-overview`、`route-continuation`、`demo-viewport`、`subpoint-framing`、`framing-context`。静态门禁走 `pnpm run lint`，聚合入口走 `pnpm run verify`。保留初次失败与修正原因；不要删除反例断言或加延迟重跑至绿。
 
 本轮特定经验：旧回归要求 Pad 必须生成“来路→沿线→去路”，以及覆盖每条原折线的全部中段。这正好把错误目标固化进了测试。替换这类断言时保留独立端点、可读性、每景新增对象、原路径运动、作者次序与停止验证，明确新旧契约差异；其他失败必须修实现或据实报告。

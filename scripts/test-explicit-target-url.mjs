@@ -10,10 +10,8 @@ const run = (script, env = {}) => spawnSync(process.execPath, [join(root, script
   encoding: 'utf8',
 });
 
-// smoke-live
-let r = run('slow/smoke-live.mjs', { URL: '', OUT: '' });
-// URL empty string still set — delete by using env without URL
-r = spawnSync(process.execPath, [join(root, 'slow/smoke-live.mjs')], {
+// smoke-live: URL empty string still set — delete by using env without URL
+let r = spawnSync(process.execPath, [join(root, 'slow/smoke-live.mjs')], {
   env: { PATH: process.env.PATH, OUT: '/tmp/x' }, encoding: 'utf8',
 });
 assert.notEqual(r.status, 0);

@@ -90,7 +90,7 @@ export function pointFrames(lesson: Lesson, elements: readonly ExcalidrawElement
       if (!first) return [];
       camera = make([first]);
     }
-    return [{ ...camera, id: frame.id, label: frame.title, text: frame.text, focus: frame.focus, anchor: frame.anchor }];
+    return [{ ...camera, id: frame.id, label: frame.title, text: frame.text, focus: frame.focus, ...(frame.anchor !== undefined ? { anchor: frame.anchor } : {}) }];
   });
   const result: PointFrame[] = [], seen = new Set<string>();
   const append = (frame: PointFrame) => {

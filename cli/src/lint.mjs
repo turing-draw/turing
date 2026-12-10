@@ -5,53 +5,8 @@ import {
   parseNodeLinks,
   stepDiagram,
 } from '../../src/lib/lesson.mjs';
-
-const WRAP_W = 360;
-const BREAK_AFTER = new Set([' ', '，', '。', '、', '；', '：', ',', ';', ':', '/', '.', '_', '）', ')', '→', '-', '=']);
-const charW = (ch, size) => (ch.charCodeAt(0) > 255 ? size : size * 0.6);
-const textW = (text, size = 16) =>
-  Math.max(0, ...String(text ?? '').split('\n').map(line => Array.from(line).reduce((w, ch) => w + charW(ch, size), 0)));
-
-function wrapLabel(text, maxW = WRAP_W, size = 20) {
-  const out = [];
-  for (const raw of String(text ?? '').split('\n')) {
-    let line = Array.from(raw);
-    while (line.length) {
-      let w = 0, i = 0, lastBreak = -1;
-      for (; i < line.length; i++) {
-        const cw = charW(line[i], size);
-        if (w + cw > maxW && i > 0) break;
-        w += cw;
-        const cjk = line[i].charCodeAt(0) > 255;
-        const nextCjk = (line[i + 1] || '').charCodeAt(0) > 255;
-        if (BREAK_AFTER.has(line[i]) || cjk || nextCjk) lastBreak = i;
-      }
-      if (i >= line.length) { out.push(line.join('')); break; }
-      const cut = lastBreak >= Math.floor(i * 0.4) ? lastBreak + 1 : i;
-      out.push(line.slice(0, cut).join('').replace(/\s+$/, ''));
-      line = line.slice(cut);
-      while (line[0] === ' ') line = line.slice(1);
-    }
-  }
-  return out.join('\n');
-}
-
-function estimateNodeWidth(node) {
-  const wrapped = wrapLabel(node.label, WRAP_W, 20);
-  const tw = textW(wrapped, 20);
-  if (node.shape === 'diamond') return Math.max(200, Math.ceil(tw * 1.75 + 40));
-  if (node.shape === 'ellipse') return Math.max(180, Math.ceil(tw * 1.42 + 30));
-  return Math.max(160, Math.ceil(tw + 44));
-}
-
-function noteRole(node) {
-  if (node?.kind !== 'note') return 'note';
-  if (node.role === 'legend' || node.role === 'scope' || node.role === 'note') return node.role;
-  const first = String(node.label ?? '').split(/\r\n|\n|\r/, 1)[0];
-  if (first === '图例') return 'legend';
-  if (first.endsWith('范围')) return 'scope';
-  return 'note';
-}
+import { noteRole } from '../../shared/note-role.ts';
+import { WRAP_W, estimateNodeWidth, textW, wrapLabel } from '../../shared/text-metrics.ts';
 
 function stepNumberOf(rawStep, rawIdx) {
   const n = Number(rawStep?.id ?? rawIdx + 1);

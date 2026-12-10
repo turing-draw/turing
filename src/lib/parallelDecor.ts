@@ -1,6 +1,8 @@
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw';
 import type { ExcalidrawElementSkeleton } from '@excalidraw/excalidraw/data/transform';
+import type { FontFamilyValues } from '@excalidraw/excalidraw/element/types';
 import type { Lesson, LessonGroup, LessonNode } from './types';
+import { CANVAS_FONT_FAMILY } from './canvasFont.mjs';
 import { colors, deepenGroupTint } from './lineStyle';
 import { parallelCountNode, parallelInfo, type ParallelInfo } from './parallel';
 
@@ -50,7 +52,13 @@ function lineSegments(elements: Element[]): Segment[] {
 }
 
 /** Build static, non-interactive marks without changing ELK geometry. */
-export function parallelDecor(lesson: Lesson, elements: Element[], generatedId: (base: string) => string, infer: boolean) {
+export function parallelDecor(
+  lesson: Lesson,
+  elements: Element[],
+  generatedId: (base: string) => string,
+  infer: boolean,
+  fontFamily: FontFamilyValues = CANVAS_FONT_FAMILY.hand,
+) {
   const byId = new Map(elements.map(element => [element.id, element]));
   const nodesById = new Map(lesson.nodes.map(node => [node.id, node]));
   const nodeIds = new Set(lesson.nodes.map(node => node.id));
@@ -119,7 +127,7 @@ export function parallelDecor(lesson: Lesson, elements: Element[], generatedId: 
 
     if (info.kind === 'loop') {
       const [text] = convert([{ type: 'text', id: id('badge_text'), x: 0, y: 0,
-        text: 'await', fontSize: 12, strokeColor: '#ffffff', customData: data }]);
+        text: 'await', fontSize: 12, fontFamily, strokeColor: '#ffffff', customData: data }]);
       const height = Math.max(26, text.height + 6), width = text.width + 28;
       const blockers = [...obstacles, ...wireBoxes, ...groupBorders];
       const clear = (box: Box) => !blockers.some(other => overlaps(box, other));
@@ -196,7 +204,7 @@ export function parallelDecor(lesson: Lesson, elements: Element[], generatedId: 
     // Reserve the badge first; optional cards and the icon must not displace it.
     if (info.kind === 'pool') {
       const [text] = convert([{ type: 'text', id: id('badge_text'), x: 0, y: 0,
-        text: `×${info.nLabel}`, fontSize: 12, strokeColor: '#ffffff', customData: data }]);
+        text: `×${info.nLabel}`, fontSize: 12, fontFamily, strokeColor: '#ffffff', customData: data }]);
       const height = Math.max(26, text.height + 6), width = Math.max(height, text.width + 12);
       const box = place(boundary, target, title, width, height);
       if (box) {

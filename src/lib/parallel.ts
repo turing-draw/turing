@@ -34,7 +34,7 @@ function inferParallel(lesson: Lesson, item: Item): { info: ParallelInfo; countN
     const candidates = lesson.nodes.filter(node => ids.has(node.id) && node.kind !== 'note' && countIn(node.label));
     const countNode = candidates.length === 1 ? candidates[0] : undefined;
     const count = countIn(label, true) ?? (countNode && countIn(countNode.label));
-    return { info: { kind: 'pool', n: count?.n ?? null, nLabel: count?.label ?? '?' }, countNode };
+    return { info: { kind: 'pool', n: count?.n ?? null, nLabel: count?.label ?? '?' }, ...(countNode ? { countNode } : {}) };
   }
   if (heading.includes('事件循环')) return { info: { kind: 'loop', n: 1, nLabel: '1' } }; // content-zh
   const thread = /【线程】|线程\s*(?:[（(][^（）()]*[）)])?\s*$/; // content-zh

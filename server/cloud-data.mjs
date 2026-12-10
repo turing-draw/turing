@@ -2,9 +2,10 @@ import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sessionResponseWithLayouts } from "./session-response.mjs";
+import { legacySessionIdOK } from "../shared/constants.ts";
 
 export const defaultRunDir = fileURLToPath(new URL("../../run/", import.meta.url));
-export const validSessionId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+export const validSessionId = legacySessionIdOK;
 export function checkSessionId(id) {
   if (!validSessionId(id)) throw new Error("session id 必须为 1–64 位字母、数字、下划线或连字符");
   return id;

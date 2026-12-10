@@ -1,6 +1,7 @@
 import { createCourseCache } from './course-cache.mjs';
 import { COURSE_CACHE_FORMAT, canonicalCourse, cloneCourseJson, courseError, courseString,
   normalizeCourseScope, sameCourseScope, verifyCourseCacheRecord } from './course-cache-schema.mjs';
+import { applyMergePatch } from '../../shared/merge-patch.ts';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const stale = () => ({ status: 'stale' });
@@ -13,16 +14,7 @@ export function mergeCourseSessionPatch(session, rawPatch) {
   if (!object(patch) || Object.keys(patch).some(key => !['title', 'lesson'].includes(key))) {
     throw courseError('invalid-patch', 'Patch may contain only title and lesson');
   }
-  function merge(target, update) {
-    if (!object(update)) return update;
-    const result = object(target) ? { ...target } : {};
-    for (const [key, value] of Object.entries(update)) {
-      if (value === null) delete result[key];
-      else result[key] = merge(result[key], value);
-    }
-    return result;
-  }
-  const merged = merge(cloneCourseJson(session), patch);
+  const merged = applyMergePatch(cloneCourseJson(session), patch);
   // session.title is a projection of lesson.title, never an independent version.
   if (!Object.hasOwn(patch, 'title')) delete merged.title;
   return cloneCourseJson(merged);

@@ -20,6 +20,7 @@ dist-*
 
 # 本地凭据和密钥，绝不提交
 .dev.vars
+.dev.vars.*
 *cookie*
 cookies*.json
 auth.json

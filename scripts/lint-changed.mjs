@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { extname } from 'node:path';
 import { scanSource } from './test-ui-i18n.mjs';
 import { checkForcePush } from './check-no-force-push.mjs';
+import { checkSecrets } from './check-no-secrets.mjs';
 export const uiMessage = 'UI 文案请使用 useT() / t(locale, key, vars)，字典放在 src/lib/i18n.mjs；课程正文使用 content-zh 标记。';
 export const uiErrors = (source, extension) => {
   const { hanLines, uiLiterals } = scanSource(source, extension);
@@ -23,7 +24,8 @@ export function checkChanged(files) {
     const text = readFileSync(file, 'utf8'), ext = extname(file);
     const ui = ((file.startsWith('src/') && !file.startsWith('src/samples/') && file !== 'src/lib/i18n.mjs' && /\.(?:tsx?|mjs|css)$/.test(file)) || ['index.html', 'snapshot.html'].includes(file)) ? uiErrors(text, ext) : [];
     const force = file.startsWith('scripts/') && !file.startsWith('scripts/fixtures/') && /\.(?:sh|mjs|cjs|js|ts)$/.test(file) ? checkForcePush(text, ext) : [];
-    return [...ui, ...force].map(e => `${file}:${e.line}: ${e.message}`);
+    const secrets = checkSecrets(text, file);
+    return [...ui, ...force, ...secrets].map(e => `${file}:${e.line}: ${e.message}`);
   });
   if (errors.length) throw new Error(errors.join('\n'));
 }

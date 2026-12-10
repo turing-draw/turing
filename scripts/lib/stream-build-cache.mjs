@@ -29,7 +29,7 @@ export async function reuseStreamBuild({ cacheRoot, key, build, validate }) {
     try { await mkdir(lock); break; }
     catch (error) {
       if (error.code !== 'EEXIST') throw error;
-      if (Date.now() > deadline) throw new Error('Stream build publication lock did not clear; use a new run, do not steal it');
+      if (Date.now() > deadline) throw new Error('Stream build publication lock did not clear; use a new run, do not steal it', { cause: error });
       await new Promise(resolve => setTimeout(resolve, 20));
     }
   }

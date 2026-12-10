@@ -19,7 +19,7 @@ export function finishCameraPlan(api: object, owner: AbortSignal, completed: boo
   if (!completed) { renders.delete(api); return; }
   plan.pending = false;
   const remeasure = plan.remeasure;
-  plan.remeasure = undefined;
+  delete plan.remeasure;
   remeasure?.();
 }
 

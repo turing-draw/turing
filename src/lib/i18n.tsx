@@ -6,7 +6,7 @@ type I18n = { locale: Locale; setLocale: (locale: Locale) => void; t: (key: Mess
 const useDocumentLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const I18nContext = createContext<I18n | null>(null);
 
-export function I18nProvider({ children, initialLocale }: { children: React.ReactNode; initialLocale?: Locale }) {
+export function I18nProvider({ children, initialLocale }: { children: React.ReactNode; initialLocale?: Locale | undefined }) {
   const [locale, updateLocale] = useState<Locale>(() => initialLocale ?? readLocale());
   const setLocale = useCallback((next: Locale) => {
     writeLocale(next);

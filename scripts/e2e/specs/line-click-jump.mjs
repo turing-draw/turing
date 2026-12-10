@@ -205,17 +205,10 @@ export async function run(h) {
     const nearPt = await page.evaluate(() => {
       const api = window.__dlApi, s = api.getAppState(), z = Number(s.zoom.value);
       const els = api.getSceneElements();
-      const place = (id, x, y) => {
-        const el = els.find(e => e.id === id);
-        if (!el) return els;
-        return els.map(e => e.id === id ? { ...e, x, y, width: 0, height: 80, points: [[0, 0], [0, 80]] } : e);
-      };
-      let next = place('near_a', 80, 80);
-      // temporarily assign
       const a = els.find(e => e.id === 'near_a'), b = els.find(e => e.id === 'near_b');
       if (!a || !b) return null;
       const ax = a.x, ay = a.y;
-      next = els.map(e => {
+      const next = els.map(e => {
         if (e.id === 'near_a') return { ...e, x: ax, y: ay, width: 0, height: 100, points: [[0, 0], [0, 100]] };
         if (e.id === 'near_b') return { ...e, x: ax + 4, y: ay, width: 0, height: 100, points: [[0, 0], [0, 100]] };
         return e;

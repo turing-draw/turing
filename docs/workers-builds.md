@@ -17,15 +17,15 @@
 Node 需满足 Wrangler `4.158.0` 要求的 `>=22`。下面的部署命令会真正上传；准备配置时只运行检查和 `--dry-run`。
 
 ```sh
-npm ci
-npm run build:stream
-node scripts/check-deploy-target.mjs
+pnpm install --frozen-lockfile
+pnpm run build:stream
+pnpm run check:deploy-target
 WRANGLER_SEND_METRICS=false node scripts/publish-worker-version.mjs --dry-run
 # 只有获准发布后：
-npm run deploy:stream-production
+pnpm run deploy:stream-production
 ```
 
-Workers Builds 应使用同样的构建命令和部署命令，并注入 `WORKERS_CI=1`、`WORKERS_CI_BRANCH` 和 `WORKERS_CI_COMMIT_SHA`。检查脚本在存在 CI 分支时要求正式分支为 `main`，并拒绝与配置名不同的 `WRANGLER_CI_OVERRIDE_NAME`。
+`scripts/check-deploy-target.mjs` 已接入 `verify.mjs` 与 CI 的 `unit` 阶段自动门禁，自动校验 Wrangler 版本钉死（`4.158.0`）、`wrangler.stream-production.jsonc` / `wrangler.jsonc` 禁写字段（`account_id`/`routes`/`observability`/`kv_namespaces` 等）、`keep_vars`/`migrations`/`previews` 隔离以及 `WORKERS_CI_BRANCH=main`，此处不再逐项复述字段清单。
 
 ## 预览
 

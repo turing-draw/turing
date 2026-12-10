@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright';
 import { rolldown } from 'rolldown';
@@ -16,7 +17,7 @@ const deadline = setTimeout(() => { console.error('FAIL course cache browser: 45
 const temp = await mkdtemp(join(tmpdir(), 'turing-course-cache-'));
 let browser, server, bundle;
 try {
-  const root = new URL('../', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('../', import.meta.url));
   bundle = await rolldown({ input: 'cache-test-entry', platform: 'browser', plugins: [{ name: 'cache-test-entry',
     resolveId(id) { if (id === 'cache-test-entry') return '\0cache-test-entry'; },
     load(id) { if (id === '\0cache-test-entry') return `

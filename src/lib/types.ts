@@ -29,7 +29,7 @@ export interface LessonNode {
   takeaway?: string;
   parallel?: ParallelSpec;
   shape: NodeShape;
-  color?: string;
+  color?: PaletteColor;
   step: number;
   kind?: 'note';
   /** note 节点用途；缺省时兼容旧课的图例、范围标题 */
@@ -147,7 +147,7 @@ export interface LessonStep {
   kind?: "module" | "detail";
 }
 
-export interface LessonLegendItem { diagram?: string; style: 'solid' | 'dashed' | 'dotted'; color?: string; label: string }
+export interface LessonLegendItem { diagram?: string; style: LineStyle; color?: PaletteColor; label: string }
 export interface GlossaryEntry { title: string; md: string }
 
 export interface SourceRepo { owner: string; repo: string; commit: string }
@@ -175,6 +175,11 @@ export interface Lesson {
   steps: LessonStep[];
 }
 
+export type EntityPatch =
+  | Partial<Omit<LessonNode, 'id'>>
+  | Partial<Omit<LessonEdge, 'id'>>
+  | Partial<Omit<LessonGroup, 'id'>>;
+
 export type Op =
   | { op: 'add'; node: LessonNode }
   | { op: 'add'; edge: LessonEdge }
@@ -184,5 +189,5 @@ export type Op =
   | { op: 'remove'; diagram: string }
   | { op: 'move'; ids: string[]; diagram: string }
   | { op: 'set'; lesson: { rootDirection?: 'right' | 'down' | null; legend?: LessonLegendItem[] | null; glossary?: Record<string, GlossaryEntry>; sourceRepo?: SourceRepo | null } }
-  | { op: 'update'; id: string; patch: Record<string, unknown> }
+  | { op: 'update'; id: string; patch: EntityPatch }
   | { op: 'remove'; id: string };

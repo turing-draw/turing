@@ -297,7 +297,7 @@ export function createMotionLayer(container: HTMLElement, getAppState: () => Mot
       if (!prepared.length || !ctx) { opts.onDone?.(); return handle; }
       const speed = Number.isFinite(opts.speed) && opts.speed! > 0 ? opts.speed! : 1;
       attach();
-      const run = { id, tracks: prepared, start: view.performance.now(), speed, retain: !!opts.retain, onDone: opts.onDone };
+      const run = { id, tracks: prepared, start: view.performance.now(), speed, retain: !!opts.retain, ...(opts.onDone ? { onDone: opts.onDone } : {}) };
       const reduced = opts.reducedMotion === true || (view.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
       if (reduced) {
         staticPlayback = run;

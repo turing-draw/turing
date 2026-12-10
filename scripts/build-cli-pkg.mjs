@@ -1,43 +1,25 @@
-import { chmod, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { chmod, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { rolldown } from 'rolldown';
 import { buildStreamPreview, checkStreamAssetDirectory } from './build-stream-preview.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const OUT_DIR = join(ROOT, 'dist-cli');
 const ENTRY = join(ROOT, 'cli/bin/turing.mjs');
 
-const IMPORT_RE = /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
+function packageNameOf(spec) {
+  const parts = spec.split('/');
+  return spec.startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
+}
 
-async function collectModuleGraph(entryFile) {
-  const visited = new Set();
-  const externalPackages = new Set();
-  const queue = [resolve(entryFile)];
-
-  while (queue.length) {
-    const current = queue.shift();
-    if (visited.has(current)) continue;
-    visited.add(current);
-
-    const source = await readFile(current, 'utf8');
-    for (const match of source.matchAll(IMPORT_RE)) {
-      const spec = match[1] || match[2];
-      if (!spec || spec.startsWith('node:')) continue;
-      if (spec.startsWith('./') || spec.startsWith('../')) {
-        const target = resolve(dirname(current), spec);
-        const info = await stat(target).catch(() => null);
-        if (!info || !info.isFile()) {
-          throw new Error(`Unresolved relative import "${spec}" from ${relative(ROOT, current)}`);
-        }
-        queue.push(target);
-      } else {
-        const parts = spec.split('/');
-        const pkgName = spec.startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
-        externalPackages.add(pkgName);
-      }
-    }
+async function makeWritable(rootDir) {
+  await chmod(rootDir, 0o755);
+  for (const entry of await readdir(rootDir, { withFileTypes: true })) {
+    const full = join(rootDir, entry.name);
+    if (entry.isDirectory()) await makeWritable(full);
+    else if (entry.isFile()) await chmod(full, 0o644);
   }
-  return { files: [...visited].sort(), externalPackages: [...externalPackages].sort() };
 }
 
 export async function buildCliPackage({ outDir = OUT_DIR, reuseExistingStream = false } = {}) {
@@ -54,9 +36,44 @@ export async function buildCliPackage({ outDir = OUT_DIR, reuseExistingStream = 
     streamDir = await buildStreamPreview();
   }
 
-  const { files, externalPackages } = await collectModuleGraph(ENTRY);
+  const externalPackages = new Set();
+  const internalModules = new Set();
+  const bundle = await rolldown({
+    input: ENTRY,
+    platform: 'node',
+    external(source) {
+      if (source.startsWith('node:')) return true;
+      if (!source.startsWith('.') && !source.startsWith('/') && !source.startsWith('\0')) {
+        externalPackages.add(packageNameOf(source));
+        return true;
+      }
+      return false;
+    },
+    plugins: [{
+      name: 'turing-cli-module-tracker',
+      load(id) {
+        if (!id.startsWith('\0')) internalModules.add(id);
+      },
+    }],
+  });
+
+  // Generate in memory and validate all external dependencies BEFORE touching outDir,
+  // so a build/dependency error never destroys the previous valid artifact.
+  let emitted;
+  try {
+    const generated = await bundle.generate({
+      format: 'esm',
+      codeSplitting: false,
+    });
+    const chunk = generated.output.find(item => item.type === 'chunk');
+    if (!chunk?.code) throw new Error('Rolldown produced no CLI chunk');
+    emitted = chunk.code;
+  } finally {
+    await bundle.close();
+  }
+
   const dependencies = {};
-  for (const pkgName of externalPackages) {
+  for (const pkgName of [...externalPackages].sort()) {
     const ver = rootPkg.dependencies?.[pkgName];
     if (!ver) {
       throw new Error(`CLI imports external package "${pkgName}" which is not listed in root package.json dependencies.`);
@@ -65,17 +82,14 @@ export async function buildCliPackage({ outDir = OUT_DIR, reuseExistingStream = 
   }
 
   await rm(outDir, { recursive: true, force: true });
-  await mkdir(outDir, { recursive: true });
+  await mkdir(join(outDir, 'cli/bin'), { recursive: true });
 
-  for (const file of files) {
-    const rel = relative(ROOT, file);
-    const dest = join(outDir, rel);
-    await mkdir(dirname(dest), { recursive: true });
-    await cp(file, dest);
-  }
-  await chmod(join(outDir, 'cli/bin/turing.mjs'), 0o755);
+  const outBin = join(outDir, 'cli/bin/turing.mjs');
+  await writeFile(outBin, emitted.startsWith('#!') ? emitted : `#!/usr/bin/env node\n${emitted}`);
+  await chmod(outBin, 0o755);
 
   await cp(streamDir, join(outDir, 'dist-stream'), { recursive: true });
+  await makeWritable(join(outDir, 'dist-stream'));
   await cp(join(ROOT, 'cli/README.md'), join(outDir, 'README.md'));
   await cp(join(ROOT, 'cli/SKILL.md'), join(outDir, 'SKILL.md'));
   await cp(join(ROOT, 'LICENSE'), join(outDir, 'LICENSE'));
@@ -105,10 +119,6 @@ export async function buildCliPackage({ outDir = OUT_DIR, reuseExistingStream = 
     files: [
       'cli',
       'dist-stream',
-      'scripts',
-      'server',
-      'src',
-      'worker',
       'README.md',
       'SKILL.md',
       'LICENSE',
@@ -122,7 +132,7 @@ export async function buildCliPackage({ outDir = OUT_DIR, reuseExistingStream = 
   return {
     outDir,
     version: cliPkg.version,
-    moduleCount: files.length,
+    moduleCount: internalModules.size,
     dependencies,
   };
 }
@@ -131,6 +141,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const reuse = process.argv.includes('--reuse-stream');
   const result = await buildCliPackage({ reuseExistingStream: reuse });
   console.log(
-    `Built turing-draw@${result.version} in ${relative(ROOT, result.outDir)} (${result.moduleCount} modules, deps: ${Object.keys(result.dependencies).join(', ') || 'none'}).`,
+    `Built turing-draw@${result.version} in ${relative(ROOT, result.outDir)} (${result.moduleCount} modules bundled, deps: ${Object.keys(result.dependencies).join(', ') || 'none'}).`,
   );
 }

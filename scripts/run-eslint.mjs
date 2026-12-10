@@ -5,6 +5,6 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const cli = join(dirname(require.resolve('eslint/package.json')), 'bin/eslint.js');
 const args = process.argv.slice(2);
-const result = spawnSync(process.execPath, ['--require', fileURLToPath(new URL('./eslint-ts6-hook.cjs', import.meta.url)), cli, ...(args.length ? args : ['.'])], { stdio: 'inherit' });
+const result = spawnSync(process.execPath, ['--require', fileURLToPath(new URL('./eslint-ts6-hook.cjs', import.meta.url)), cli, '--max-warnings=0', ...(args.length ? args : ['.'])], { stdio: 'inherit' });
 if (result.error) console.error(result.error.message);
 process.exitCode = result.status ?? 1;

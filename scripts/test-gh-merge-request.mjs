@@ -58,7 +58,7 @@ exit "\$rc"
     '  if printf \'%s\' "$*" | grep -q baseRefName; then',
     '    printf \'%s\\n\' "${TEST_BASE_BRANCH-main}"',
     '  else',
-    '    if [ -n "${TEST_PR_HEADS-}" ] && [ -s "$TEST_PR_HEADS" ]; then head -n1 "$TEST_PR_HEADS"; [ "$(wc -l < "$TEST_PR_HEADS")" -gt 1 ] && sed -i 1d "$TEST_PR_HEADS"; exit 0; fi',
+    '    if [ -n "${TEST_PR_HEADS-}" ] && [ -s "$TEST_PR_HEADS" ]; then head -n1 "$TEST_PR_HEADS"; [ "$(wc -l < "$TEST_PR_HEADS")" -gt 1 ] && tail -n +2 "$TEST_PR_HEADS" > "$TEST_PR_HEADS.tmp" && mv "$TEST_PR_HEADS.tmp" "$TEST_PR_HEADS"; exit 0; fi',
     '    printf \'%s\\n\' "${TEST_BASE_NOW-base-sha}"',
     '  fi',
     '  exit 0',

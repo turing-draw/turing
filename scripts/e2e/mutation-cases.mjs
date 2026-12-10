@@ -234,7 +234,7 @@ export const mutations = [
   { id: "ch1-mobile-objects-missing", spec: "ch1-mobile", file: "src/main.tsx",
     find: "if (node) return [{ id, label: node.label || id, group: false }];",
     replace: "if (node) return [];", expected: "图中对象应列出当前焦点" },
-  { id: "notes-legend-on-canvas", spec: "notes-off-canvas", file: "src/lib/noteRole.ts",
+  { id: "notes-legend-on-canvas", spec: "notes-off-canvas", file: "shared/note-role.ts",
     find: "if (first === '图例') return 'legend';",
     replace: "if (first === '图例') return 'note';", expected: "station_021 不应在画布上" },
   { id: "glossary-does-not-open", spec: "glossary", file: "src/main.tsx",
@@ -321,4 +321,7 @@ export const mutations = [
   { id: "locale-choice-not-persisted", spec: "ui-i18n", file: "src/lib/i18n.mjs",
     find: "getStorage()?.setItem(LOCALE_KEY, locale)",
     replace: "void locale", expected: "UI locale matches document language" },
+  { id: "canvas-font-not-persisted", spec: "canvas-font", file: "src/lib/canvasFont.mjs",
+    find: "getStorage()?.setItem(CANVAS_FONT_KEY, normalizeCanvasFont(style));",
+    replace: "void style;", expected: "normal font choice is saved to localStorage" },
 ];

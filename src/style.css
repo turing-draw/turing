@@ -1096,8 +1096,10 @@ html[data-theme="dark"] .dl-toc-row:hover { background:#ffffff0d; }
   }
   .dl-toc-head { max-height:100%; overflow:auto; touch-action:pan-y; overscroll-behavior:contain; }
   .dl-toc-controls { flex-wrap:wrap; }
-  .dl-toc-language { display:flex; align-items:center; gap:8px; font-size:13px; }
-  .dl-toc-controls .dl-locale-seg .dl-seg-btn { height:44px; min-height:44px; }
+  .dl-toc-controls-compact { flex-direction:column; align-items:stretch; gap:8px; }
+  .dl-toc-controls-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .dl-toc-language, .dl-toc-font { display:flex; align-items:center; gap:8px; font-size:13px; }
+  .dl-toc-controls .dl-locale-seg .dl-seg-btn, .dl-toc-controls .dl-text-seg .dl-seg-btn { height:44px; min-height:44px; }
   .dl-drawer-open .dl-pop { visibility:hidden; pointer-events:none; }
   .dl-drawer-open .dl-diagram-tabs, .dl-drawer-open .dl-zoom { visibility:hidden; }
   .dl-drawer-open .dl-compact-tools { visibility:hidden; }
@@ -1379,8 +1381,8 @@ html[data-theme="dark"] .dl-direction-swatch { filter:invert(93%) hue-rotate(180
 .dl-seg { display:inline-flex; padding:2px; gap:2px; border-radius:8px; background:var(--card-hover); }
 /* place-content 也要居中：.dl-settings-item 的 justify-content:space-between 在网格里会把唯一一列（图标宽）推到最左（11-12 20:03 太阳偏左）。 */
 .dl-seg .dl-seg-btn { display:grid; place-items:center; place-content:center; width:32px; height:28px; min-height:0; padding:0; border:0; border-radius:6px; background:transparent; color:var(--text-2); cursor:pointer; }
-.dl-seg.dl-locale-seg { flex-shrink:0; }
-.dl-seg.dl-locale-seg .dl-seg-btn { width:auto; min-width:44px; padding:0 8px; white-space:nowrap; }
+.dl-seg.dl-locale-seg, .dl-seg.dl-text-seg { flex-shrink:0; }
+.dl-seg.dl-locale-seg .dl-seg-btn, .dl-seg.dl-text-seg .dl-seg-btn { width:auto; min-width:44px; padding:0 8px; white-space:nowrap; }
 .dl-seg .dl-seg-btn[aria-checked="true"] { background:var(--card); color:var(--text); box-shadow:0 1px 3px #0002; }
 .dl-seg .dl-seg-btn:focus-visible { outline:none; background:color-mix(in srgb, var(--accent) 10%, transparent); }
 @media (pointer:coarse) { .dl-seg .dl-seg-btn { width:44px; height:40px; } }

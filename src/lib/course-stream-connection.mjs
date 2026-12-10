@@ -1,8 +1,9 @@
 import { parseTeachingAction } from './teaching-actions.mjs';
+import { ACTION_TTL_MS, STREAM_EVENT, STREAM_EVENT_MAX_BYTES, streamIdOK } from '../../shared/constants.ts';
 
-const idOK = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const idOK = streamIdOK;
 const bytes = value => new TextEncoder().encode(value).byteLength;
-const MAX_EVENT_BYTES = 1024 * 1024 + 8192;
+const MAX_EVENT_BYTES = STREAM_EVENT_MAX_BYTES;
 const successful = result => result?.status === 'applied' || result?.status === 'unchanged';
 export const rendererRejected = result => result === false || ['invalid', 'retry', 'stale'].includes(result?.status);
 
@@ -46,7 +47,7 @@ export function connectCourseStream({ scope, state, onSession, onAction, onCance
     state.requireSnapshot(reason); try { onCancel?.(reason); } catch { /* observer only */ }
   };
   const dispose = () => {
-    if (source) { source.removeEventListener('turing-stream', receive); source.onerror = null; source.close(); source = null; }
+    if (source) { source.removeEventListener(STREAM_EVENT, receive); source.onerror = null; source.close(); source = null; }
     controller?.abort(); controller = null;
     if (contextDeadline !== null) clearTimeoutImpl(contextDeadline); contextDeadline = null;
   };
@@ -97,7 +98,7 @@ export function connectCourseStream({ scope, state, onSession, onAction, onCance
         if (event.kind === 'action') {
           const snapshot = state.getState();
           if (!rendererReady || snapshot.needsSnapshot || !Number.isSafeInteger(event.expiresAt)
-              || event.expiresAt <= now() || event.expiresAt > now() + 30000) continue;
+              || event.expiresAt <= now() || event.expiresAt > now() + ACTION_TTL_MS) continue;
           let action;
           try { action = parseTeachingAction(event.action); } catch { resync('invalid-action'); continue; }
           if (action.courseRevision !== event.courseRevision || action.sessionId !== snapshot.applied?.session.sessionId
@@ -175,7 +176,7 @@ export function connectCourseStream({ scope, state, onSession, onAction, onCance
       if (!context?.ok || context.schemaVersion !== 1 || context.ownerId !== scope.ownerId || context.streamId !== scope.streamId
           || context.permissions?.read !== true) { offline('scope-changed', false); return; }
       source = createEventSource(`${base}/events`);
-      source.addEventListener('turing-stream', receive);
+      source.addEventListener(STREAM_EVENT, receive);
       const opened = source;
       source.onerror = () => { if (source === opened && !stopped) offline('disconnected'); };
     } catch { if (!stopped && generation === version) offline('connection-failed'); }

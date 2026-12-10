@@ -162,7 +162,7 @@ export async function run(h) {
     await page.locator('.dl-toc').waitFor();
     await uiSettled(page, '.dl-toc');
     assert.equal(await page.locator('.dl-zoom').isVisible(), false, `${label}: 目录抽屉打开时隐藏缩放条`);
-    await assertTargets(page, ['.dl-toc-collapse', '.dl-toc-controls .theme-toggle', '.dl-toc-language button']);
+    await assertTargets(page, ['.dl-toc-collapse', '.dl-toc-controls .theme-toggle', '.dl-toc-language button', '.dl-toc-font button']);
     await page.getByRole('radio', { name: '中文', exact: true }).tap();
     await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
     assert.equal(await page.getByRole('radio', { name: '中文', exact: true }).getAttribute('aria-checked'), 'true');

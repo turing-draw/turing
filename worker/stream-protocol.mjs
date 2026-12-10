@@ -1,23 +1,24 @@
 import { validateCourseSession, cloneCourseJson } from '../src/lib/course-cache-schema.mjs';
 export { courseContentRevision as streamCourseRevision } from '../src/lib/course-cache-schema.mjs';
 import { parseTeachingAction } from '../src/lib/teaching-actions.mjs';
+import {
+  STREAM_EVENT,
+  STREAM_GRANT_HEADER,
+  STREAM_MAX_BYTES,
+  isForbiddenJsonKey,
+  isPlainRecord,
+  streamIdOK,
+} from '../shared/constants.ts';
 
-// Server-assigned grant on the private Worker → Durable Object binding only.
-export const STREAM_GRANT_HEADER = 'x-turing-internal-stream-grant';
-export const STREAM_EVENT = 'turing-stream';
-export const STREAM_MAX_BYTES = 1024 * 1024;
+export { STREAM_GRANT_HEADER, STREAM_EVENT, STREAM_MAX_BYTES, streamIdOK };
 const encoder = new TextEncoder();
-export const streamObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-export const streamIdOK = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+export const streamObject = isPlainRecord;
 export const streamError = (status, code) => Object.assign(new Error(code), { status, code });
 const fail = code => { throw streamError(400, code); };
 const token = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && !/[\u0000-\u001f\u007f]/u.test(value);
 const fields = (value, allowed) => {
   if (!streamObject(value) || Object.keys(value).some(key => !allowed.includes(key))) fail('invalid-fields');
 };
-const forbidden = new Set(['__proto__', 'prototype', 'constructor', 'password', 'token', 'accesstoken', 'refreshtoken',
-  'apitoken', 'idtoken', 'sessiontoken', 'sessioncookie', 'credentials', 'accountsecret', 'clientsecret', 'secretapikey',
-  'apikey', 'privatekey', 'authorization', 'cookie', 'setcookie']);
 
 // Inspect JSON keys, never natural-language values. Reject rather than silently redact.
 export function assertStreamJSON(value, depth = 0) {
@@ -27,7 +28,7 @@ export function assertStreamJSON(value, depth = 0) {
   if (Array.isArray(value)) { for (const item of value) assertStreamJSON(item, depth + 1); return; }
   if (!streamObject(value)) fail('invalid-json');
   for (const [key, item] of Object.entries(value)) {
-    if (forbidden.has(key) || forbidden.has(key.replace(/[-_]/g, '').toLowerCase())) fail('forbidden-field');
+    if (isForbiddenJsonKey(key)) fail('forbidden-field');
     assertStreamJSON(item, depth + 1);
   }
 }

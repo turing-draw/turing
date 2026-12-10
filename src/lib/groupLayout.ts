@@ -21,7 +21,7 @@ function validLayout(value: unknown, lesson: Lesson): value is GroupLayout {
   lesson = canvasLesson(lesson);
   if (!value || typeof value !== 'object') return false;
   const v = value as GroupLayout;
-  const record = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
+  const record = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
   if (!record(v.nodes) || !record(v.groups) || !record(v.edges) || !record(v.wrapped)) return false;
   const keysMatch = (obj: Record<string, unknown>, ids: string[]) =>
     Object.keys(obj).length === ids.length && ids.every(id => Object.hasOwn(obj, id));

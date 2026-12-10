@@ -12,6 +12,7 @@ export function courseCacheKey(scope: CourseScope): string;
 export function cloneCourseJson(input: unknown, maxBytes?: number): unknown;
 export function freezeCourse<T>(value: T): Readonly<T>;
 export function canonicalCourse(value: unknown): string;
+export function isValidatedCourseSession(value: unknown): value is CourseSession;
 export function validateCourseSession(input: unknown): CourseSession;
 export function prepareCourseCacheRecord(input: unknown, expectedScope?: CourseScope): CourseCacheRecord;
 export function verifyCourseCacheRecord(input: unknown, expectedScope?: CourseScope): Promise<CourseCacheRecord>;

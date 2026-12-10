@@ -3,6 +3,7 @@ import { htmlFields } from "./htmlExplanation.mjs";
 import { t } from "./i18n.mjs";
 import { checkSourceFields, normalizeSourceFields, checkSourceRepo } from "./sourceLinks.mjs";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { isOffCanvasNote } from "../../shared/note-role.ts";
 
 const stepNumber = (value) => Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : 1;
 const validId = (id) => typeof id === "string" && id.trim().length > 0;
@@ -214,12 +215,7 @@ export function checkFrames(frames, at = "frames", ids) {
 function validateSelectionFrames(lesson, step) {
   const selections = [step, ...(step.points ?? [])];
   if (!selections.some(selection => selection.frames)) return;
-  const visibleNodes = lesson.nodes.filter(node => {
-    if (node.kind !== 'note') return true;
-    if (node.role) return node.role === 'note';
-    const first = node.label.split(/\r\n|\n|\r/, 1)[0];
-    return first !== '图例' && !first.endsWith('范围'); // content-zh
-  });
+  const visibleNodes = lesson.nodes.filter(node => !isOffCanvasNote(node));
   const nodeIds = new Set(visibleNodes.map(node => node.id));
   const visibleIds = new Set([...visibleNodes, ...lesson.edges.filter(edge => nodeIds.has(edge.from) && nodeIds.has(edge.to))].map(item => item.id));
   // A group with no remaining canvas descendants is not a camera subject.

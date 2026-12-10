@@ -50,9 +50,9 @@ async function prepare(id) {
     if (error.code !== 'EEXIST') throw error;
     let marker;
     try { marker = JSON.parse(await readFile(join(dir, markerName), 'utf8')); }
-    catch { throw new Error(`${dir} 已存在但不是本工具创建的目录`); }
-    if (marker.tool !== 'turing-e2e-mutants' || marker.id !== id) throw new Error(`${dir} 的归属标记无效`);
-    if (marker.pid && isAlive(marker.pid)) throw new Error(`${dir} 正由进程 ${marker.pid} 使用`);
+    catch (readError) { throw new Error(`${dir} 已存在但不是本工具创建的目录`, { cause: readError }); }
+    if (marker.tool !== 'turing-e2e-mutants' || marker.id !== id) throw new Error(`${dir} 的归属标记无效`, { cause: error });
+    if (marker.pid && isAlive(marker.pid)) throw new Error(`${dir} 正由进程 ${marker.pid} 使用`, { cause: error });
     await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { mode: 0o700 });
   }

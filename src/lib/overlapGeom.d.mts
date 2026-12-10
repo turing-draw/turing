@@ -10,6 +10,6 @@ export type Overlaps = {
   textFrame: { text: string; frame: string; len: number }[];
   textMarker: { text: string; marker: string; area: number }[];
 };
-export function detectOverlaps(elements: readonly any[], opts?: { minLine?: number; minArea?: number; nodeIds?: Set<string>; markerEdges?: Set<string> }): Overlaps;
+export function detectOverlaps(elements: readonly Record<string, unknown>[], opts?: { minLine?: number; minArea?: number; nodeIds?: Set<string>; markerEdges?: Set<string> }): Overlaps;
 export function shapeArea(r: Rect, s: { type: string; x: number; y: number; width: number; height: number }): number;
 export function markerRect(el: { x: number; y: number; points?: readonly (readonly number[])[] }, w?: number, h?: number): Rect | null;

@@ -3,20 +3,40 @@ import type { Locale } from './i18n.mjs';
 
 export type SearchItemKind = 'step' | 'point' | 'term' | 'node';
 
-export interface SearchItem {
+interface SearchItemBase {
   id: string;
-  kind: SearchItemKind;
   title: string;
   subtitle: string;
-  stepId?: number;
-  pointId?: string | null;
-  termId?: string;
-  nodeId?: string;
-  diagramId?: string;
   exactTerms: string[];
   bodyText: string;
   order: number;
 }
+
+export type StepSearchItem = SearchItemBase & {
+  kind: 'step';
+  stepId: number;
+  diagramId?: string;
+};
+
+export type PointSearchItem = SearchItemBase & {
+  kind: 'point';
+  stepId: number;
+  pointId: string;
+  diagramId?: string;
+};
+
+export type TermSearchItem = SearchItemBase & {
+  kind: 'term';
+  termId: string;
+};
+
+export type NodeSearchItem = SearchItemBase & {
+  kind: 'node';
+  nodeId: string;
+  diagramId?: string;
+};
+
+export type SearchItem = StepSearchItem | PointSearchItem | TermSearchItem | NodeSearchItem;
 
 export function buildSearchIndex(lesson: Lesson | null | undefined, locale?: Locale): SearchItem[];
 export function searchLessonIndex(index: readonly SearchItem[], rawQuery: string, limit?: number): SearchItem[];

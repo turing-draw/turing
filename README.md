@@ -81,7 +81,7 @@ Requirements: **Node.js 24+** and the `pnpm` version pinned in `package.json` (`
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run lint                      # ESLint, Stylelint, UI i18n, and guardrail checks
+pnpm run lint                      # ESLint, Stylelint, UI i18n, secret & .d.mts parity checks
 pnpm exec tsc -b                   # TypeScript 7 strict type check
 VERIFY_PART=unit pnpm run verify   # Unit tests + production build + ELK browser check
 pnpm run build:cli                 # Bundle standalone turing-draw CLI package into dist-cli/
@@ -101,6 +101,7 @@ No external credentials are required for development or tests.
 | Path | Role |
 |---|---|
 | `cli/` | `turing-draw` CLI entrypoint, local single-port daemon, authoring guide, and quality linter |
+| `shared/` | Isomorphic protocol constants, note-role projection, text metrics, merge-patch, and stream publisher |
 | `src/` | Interactive viewer (React + Vite + Excalidraw), Lesson DSL validation, ELK layout, and camera player |
 | `worker/` | Cloudflare Worker & Durable Object live diagram stream relay (`turing-stream-production`) |
 | `server/` | Local Node HTTP/SSE relay and layout precomputation worker |

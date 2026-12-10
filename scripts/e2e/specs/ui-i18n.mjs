@@ -87,9 +87,9 @@ export async function run(h) {
     assert.equal(await page.getByRole('radiogroup', { name: '语言 / Language', exact: true }).count(), 1);
     const radios = page.locator('#dl-settings-menu [role="radio"]');
     await radios.nth(0).focus();
-    for (const index of [1, 2, 3]) {
+    for (const index of [1, 2, 3, 4, 5]) {
       await page.keyboard.press('ArrowDown');
-      assert.equal(await radios.nth(index).evaluate(el => el === document.activeElement), true, 'menu arrows include language radios');
+      assert.equal(await radios.nth(index).evaluate(el => el === document.activeElement), true, 'menu arrows include font and language radios');
     }
     await page.keyboard.press('Space');
     await check(page, 'en');
@@ -108,7 +108,7 @@ export async function run(h) {
     await page.keyboard.press('ArrowUp');
     assert.equal(await page.getByRole('button', { name: /Search explanations/ }).evaluate(el => el === document.activeElement), true);
     await page.keyboard.press('ArrowUp');
-    assert.equal(await radios.nth(3).evaluate(el => el === document.activeElement), true);
+    assert.equal(await radios.nth(5).evaluate(el => el === document.activeElement), true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready(page); await check(page, 'en');
     assert.equal(await page.evaluate(() => localStorage.getItem('turing.locale')), 'en', 'English persists after reload');

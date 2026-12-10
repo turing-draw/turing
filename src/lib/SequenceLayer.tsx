@@ -1,6 +1,6 @@
 import { useT } from "./i18n.tsx";
 import { t, type Locale } from "./i18n.mjs";
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import type { Lesson } from './types';
 import { sequenceMarkers, sequenceNumber } from './noteSequence';

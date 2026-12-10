@@ -81,7 +81,7 @@ Agent 会梳理交接路径、写出图解 JSON、通过 `turing validate --stri
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run lint                      # ESLint、Stylelint、UI i18n 与护栏检查
+pnpm run lint                      # ESLint、Stylelint、UI i18n、凭据与 .d.mts 一致性检查
 pnpm exec tsc -b                   # TypeScript 7 严格类型检查
 VERIFY_PART=unit pnpm run verify   # 单测 + 生产构建 + ELK 浏览器验证
 pnpm run build:cli                 # 构建独立 turing-draw CLI 包到 dist-cli/
@@ -101,6 +101,7 @@ pnpm run build:cloud && node scripts/e2e/run.mjs <spec ...>
 | 目录 | 职责 |
 |---|---|
 | `cli/` | `turing-draw` CLI 入口、本地单端口守护进程、拆解指南与严格质量校验 |
+| `shared/` | 同构协议常量、旁注投影、文本宽度估算、Merge Patch 与流式发布器 |
 | `src/` | 前端画板（React + Vite + Excalidraw）、内容校验、ELK 布局与镜头播放器 |
 | `worker/` | Cloudflare Worker 与 Durable Object 实时图解流中继 |
 | `server/` | 本地 Node HTTP/SSE 中继与布局预计算 Worker |

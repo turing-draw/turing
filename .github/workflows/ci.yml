@@ -23,23 +23,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    name: ${{ matrix.part == 'unit' && '单测+构建' || format('e2e {0}/4', matrix.shard) }}
+  unit:
+    name: 单测+构建
     if: ${{ !inputs.specs }}
     runs-on: ubuntu-24.04
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: unit
-            shard: 0
-          - { part: e2e, shard: 1 }
-          - { part: e2e, shard: 2 }
-          - { part: e2e, shard: 3 }
-          - { part: e2e, shard: 4 }
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
@@ -50,44 +40,84 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: actions/setup-python@v5
-        if: matrix.part == 'unit'
         with:
           python-version: '3.12'
       - name: Install Python test dependencies
-        if: matrix.part == 'unit'
         run: python -m pip install -r scripts/requirements-test.txt
       - run: pnpm install --frozen-lockfile --prod=false
-      - name: Lint
-        if: matrix.part == 'unit'
-        run: pnpm run lint
       - name: Install isolated Workers test runtime
-        if: matrix.part == 'unit'
         run: |
           mkdir -p "$RUNNER_TEMP/turing-miniflare"
           cp .github/worker-runtime/package.json .github/worker-runtime/pnpm*.yaml "$RUNNER_TEMP/turing-miniflare/"
           pnpm --dir "$RUNNER_TEMP/turing-miniflare" install --frozen-lockfile --prod=false
       - name: Check Playwright image version
         run: node -e "require('node:assert/strict').equal(require('playwright/package.json').version, '1.64.1', 'Update the CI image with Playwright')"
-      - name: 单测 + 构建
-        if: matrix.part == 'unit'
+      - name: 单测 + 构建（含 lint / tsc / deploy-target）
         run: node scripts/verify.mjs
         timeout-minutes: 15
         env:
           VERIFY_PART: unit
           UNIT_CONC: 2
           TURING_MINIFLARE_MODULE: ${{ runner.temp }}/turing-miniflare/node_modules/miniflare/dist/src/index.js
+  build-cloud:
+    name: 云端构建
+    if: ${{ !inputs.specs }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod=false
+      - run: pnpm run build:cloud
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloud-dist
+          path: dist/
+          retention-days: 1
+  e2e:
+    name: ${{ format('e2e {0}/4', matrix.shard) }}
+    needs: [build-cloud]
+    if: ${{ !inputs.specs }}
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod=false
+      - uses: actions/download-artifact@v4
+        with:
+          name: cloud-dist
+          path: dist/
+      - name: Check Playwright image version
+        run: node -e "require('node:assert/strict').equal(require('playwright/package.json').version, '1.64.1', 'Update the CI image with Playwright')"
       - name: e2e 分片
         id: e2e
-        if: matrix.part == 'e2e'
         run: node scripts/verify.mjs
         timeout-minutes: 15
         env:
           VERIFY_PART: e2e
+          VERIFY_SKIP_CLOUD_BUILD: '1'
           E2E_SHARD: ${{ matrix.shard }}/4
           CONC: 2
           E2E_OUT: ${{ runner.temp }}/e2e
       - name: 失败截图
-        if: (failure() || steps.e2e.outputs.recorded_failure == 'true') && matrix.part == 'e2e'
+        if: failure() || steps.e2e.outputs.recorded_failure == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-failures-${{ matrix.shard }}
@@ -135,10 +165,10 @@ jobs:
           retention-days: 7
   all:
     name: 全部通过
-    needs: [test, focus]
+    needs: [unit, e2e, focus]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      # 只有全套（test 全绿、没跑 focus）才算通过。
-      - run: test "${{ needs.test.result }}" = success && test "${{ needs.focus.result }}" = skipped
+      # 只有全套（unit + e2e 全绿、没跑 focus）才算通过。
+      - run: test "${{ needs.unit.result }}" = success && test "${{ needs.e2e.result }}" = success && test "${{ needs.focus.result }}" = skipped

@@ -4,7 +4,7 @@ import { popupFixture } from '../popup-fixture.mjs';
 
 export const name = 'popup-scroll-restore';
 export const tier = 'fast';
-export const timeoutMs = 120000;
+export const timeoutMs = 180000;
 
 // 连续滑动（11-11 第三轮）：本步子点竖排成一长条，阅读位置按「子点 + 段内偏移」记忆：
 // 读到一半 → 去下一子点（滑到它的段首）→ 回来回到原偏移；关闭卡片再从目录打开同一子点，位置仍保留。

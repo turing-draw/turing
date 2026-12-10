@@ -17,8 +17,12 @@ import { NAV_TIMEOUT_MS } from './lib/nav-timeout.mjs';
 const deadline = setTimeout(() => { console.error('FAIL test-parallel-zoom: 超过 60 秒'); process.exit(1); }, 60_000);
 const port = await freePort();
 const temp = await mkdtemp(join(tmpdir(), 'dl-parallel-zoom-'));
-const output = resolve(process.env.PARALLEL_SHOTS_DIR || 'evidence/parallel-badge');
-const loopOutput = resolve(process.env.EVENTLOOP_SHOTS_DIR || '../review/eventloop-await');
+const output = resolve(process.env.PARALLEL_SHOTS_DIR || join(temp, 'parallel-badge'));
+const loopOutput = resolve(process.env.EVENTLOOP_SHOTS_DIR || join(temp, 'eventloop-await'));
+const pyCheck = spawnSync('python3', ['-c', 'import PIL, numpy'], { encoding: 'utf8' });
+if (pyCheck.status !== 0) {
+  throw new Error(`test-parallel-zoom 缺少 Python 依赖 Pillow/numpy，请先安装：python3 -m pip install -r scripts/requirements-test.txt\n${pyCheck.stderr}`);
+}
 const fonts = resolve('node_modules/@excalidraw/excalidraw/dist/prod/fonts');
 const lesson = structuredClone(eventloopFixture.lesson);
 lesson.nodes.push({ id: 'work', label: '线程池处理请求', step: 1 }, { id: 'other', label: '其他任务', step: 1 });

@@ -170,7 +170,7 @@ async function recordStep(task, session, slug, action, operation) {
   const id = `${task.id}-${number}`;
   const file = path.join(output, `${id}-${slug}.png`);
   const start = performance.now();
-  let status = 'ok', note = null;
+  let status = 'ok', note;
   try {
     note = await operation() || null;
     await session.page.waitForTimeout(800);

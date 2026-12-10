@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { watchFile, unwatchFile } from 'node:fs';
-import { CourseStreamPublisher } from '../../scripts/lib/course-stream-publisher.mjs';
+import { CourseStreamPublisher } from '../../shared/node/course-stream-publisher.mjs';
 import {
   homeDirHash,
   openLogHandle,

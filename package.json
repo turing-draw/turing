@@ -1,7 +1,7 @@
 {
   "name": "turing",
   "description": "A canvas for breaking down complex structures and walking through them step by step, built on Excalidraw.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,8 +13,11 @@
     "server": "node server/index.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5180",
+    "prepare": "node scripts/setup-githooks.mjs",
     "build:cloud": "VITE_TURING_MODE=cloud vite build && node scripts/cloud-export.mjs --sample",
-    "test:worker": "node scripts/test-worker.mjs && node scripts/test-cloud-sync.mjs && node scripts/test-cloud-live.mjs && node scripts/test-cloud-sync-events.mjs && node scripts/test-deploy-assets.mjs && node scripts/test-cloud-test-skip.mjs && node scripts/test-gh-merge-request.mjs && node scripts/test-release-target.mjs && node scripts/test-explicit-target-url.mjs",
+    "test:worker:stream": "node scripts/test-stream-relay.mjs && node scripts/test-stream-relay-retain.mjs && node scripts/test-stream-preview.mjs && node scripts/test-stream-local.mjs && node scripts/test-course-stream-publisher.mjs && node scripts/test-course-stream-state.mjs && node scripts/test-course-stream-connection.mjs && node scripts/test-course-stream-viewer.mjs && node scripts/test-cli-local.mjs",
+    "test:worker:legacy": "node scripts/test-worker.mjs && node scripts/test-cloud-sync.mjs && node scripts/test-cloud-live.mjs && node scripts/test-cloud-sync-events.mjs && node scripts/test-deploy-assets.mjs && node scripts/test-cloud-test-skip.mjs && node scripts/test-gh-merge-request.mjs && node scripts/test-release-target.mjs && node scripts/test-explicit-target-url.mjs",
+    "test:worker": "pnpm run test:worker:stream && pnpm run test:worker:legacy",
     "test:e2e": "TIER=fast node scripts/e2e/run.mjs",
     "test:mutants": "node scripts/e2e/mutants.mjs",
     "test:fast": "node scripts/verify.mjs",
@@ -26,7 +29,7 @@
     "server:stream": "TURING_STREAM_LOCAL=1 node server/stream-server.mjs",
     "check:deploy-target": "node scripts/check-deploy-target.mjs",
     "deploy:stream-production": "WRANGLER_SEND_METRICS=false node scripts/publish-worker-version.mjs",
-    "lint": "node scripts/run-eslint.mjs && stylelint \"src/**/*.css\" && node scripts/test-ui-i18n.mjs && node scripts/check-no-force-push.mjs"
+    "lint": "node scripts/run-eslint.mjs && stylelint \"src/**/*.css\" && node scripts/test-ui-i18n.mjs && node scripts/check-no-force-push.mjs && node scripts/check-no-secrets.mjs && node scripts/check-dts-parity.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.3",

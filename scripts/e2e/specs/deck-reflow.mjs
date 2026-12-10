@@ -119,7 +119,7 @@ export async function run(h) {
       // 打断后位置应继续朝终点走（出现夹在中间的位置）；被打断的旧行为会停在原地，到 1.5s 上限才一下跳到终点。
       // 最长停顿：没到终点时同一位置保持了多久（逐帧采样；单帧很慢时位置会变，不算停顿）。
       let stall = 0;
-      for (let i = 0, j = 0; i < res.seen.length; i = j) {
+      for (let i = 0, j; i < res.seen.length; i = j) {
         for (j = i + 1; j < res.seen.length && res.seen[j][1] === res.seen[i][1]; j++);
         if (Math.abs(res.seen[i][1] - res.goal) > 2) stall = Math.max(stall, res.seen[j - 1][0] - res.seen[i][0]);
       }

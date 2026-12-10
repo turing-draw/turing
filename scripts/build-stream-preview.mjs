@@ -1,4 +1,5 @@
 import { access, writeFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -15,7 +16,8 @@ export async function checkStreamAssetDirectory(directory) {
 
 export async function streamBuildKey({ projectRoot = root, environment = process.env, node = process.version, vite }) {
   const hash = createHash('sha256');
-  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: projectRoot }).toString().split('\0').filter(Boolean).sort();
+  const tracked = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: projectRoot })
+    .toString().split('\0').filter(name => name && existsSync(join(projectRoot, name))).sort();
   hash.update(execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: projectRoot }));
   for (const name of tracked) {
     const contents = await readFile(join(projectRoot, name));

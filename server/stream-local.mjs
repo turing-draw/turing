@@ -1,8 +1,7 @@
 import { isIP } from 'node:net';
 import { StreamRelayCore, streamJSON } from '../worker/stream-relay-core.mjs';
 import { STREAM_MAX_BYTES, streamError, streamIdOK } from '../worker/stream-protocol.mjs';
-
-const ROUTE = /^\/api\/streams\/([A-Za-z0-9_-]{1,128})\/(context|events|publisher-events|publish|snapshot-request|lease)$/;
+import { STREAM_GET_ROUTES, STREAM_ROUTE_RE } from '../shared/constants.ts';
 
 // Inspect the connected socket, never Forwarded/X-Forwarded-For or a caller-supplied grant.
 export function isLoopbackAddress(address) {
@@ -153,11 +152,11 @@ export function createLocalStreamRouter({
       if (!enabled) throw streamError(404, 'local-stream-disabled');
       if (disposed) throw streamError(503, 'relay-unavailable');
       const origin = localStreamOrigin(req);
-      const match = ROUTE.exec(path);
+      const match = STREAM_ROUTE_RE.exec(path);
       if (!match) throw streamError(404, 'not-found');
       if (!streamIdOK(ownerId)) throw streamError(503, 'invalid-local-owner');
       const [, streamId, route] = match;
-      const expected = ['context', 'events', 'publisher-events'].includes(route) ? 'GET' : 'POST';
+      const expected = STREAM_GET_ROUTES.has(route) ? 'GET' : 'POST';
       if (req.method !== expected) throw streamError(405, 'method-not-allowed');
       if (req.method === 'GET' && (req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] || 0) > 0)) {
         throw streamError(400, 'unexpected-body');
@@ -176,8 +175,11 @@ export function createLocalStreamRouter({
         response = await core.handle(request, grant);
       }
     } catch (error) {
-      response = streamJSON({ ok: false, error: error.code ?? 'relay-unavailable' }, error.status ?? 503,
-        error.status === 429 ? { 'retry-after': '2' } : {});
+      if (!error?.code) {
+        console.error(JSON.stringify({ event: 'local-stream-unexpected-error', path, errorName: error?.name ?? 'Error' }));
+      }
+      response = streamJSON({ ok: false, error: error?.code ?? 'relay-unavailable' }, error?.status ?? 503,
+        error?.status === 429 ? { 'retry-after': '2' } : {});
     }
     // Rejected/unfinished uploads cannot be reused safely. Flush the error, then close that connection.
     if (!req.complete) response.headers.set('connection', 'close');

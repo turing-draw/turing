@@ -9,6 +9,7 @@ import { CaptureUpdateAction } from '@excalidraw/excalidraw';
 import { beginCamera, finishCameraPlan } from './cameraControl.ts';
 export { cancelCamera } from './cameraControl.ts';
 import { diagramElements } from './toSkeleton';
+import type { CanvasFontStyle } from './canvasFont.mjs';
 import { diagramLesson, lessonDiagrams } from './lesson.mjs';
 import { colors, deepenGroupTint } from './lineStyle';
 import { elementBounds, pointFrames, type PointFrame } from './pointFraming';
@@ -76,7 +77,7 @@ type Camera = Pick<ReturnType<ExcalidrawImperativeAPI['getAppState']>, 'scrollX'
 /** Fit the full diagram, with its content near the top of the unobscured viewport. */
 function publishOverviewPad(pad: OverviewPad) {
   if (typeof window === 'undefined') return;
-  (window as unknown as { __dlOverviewPad: OverviewPad }).__dlOverviewPad = pad;
+  window.__dlOverviewPad = pad;
 }
 
 function overviewTop(api: ExcalidrawImperativeAPI, minimumZoom = 0.1, centerVertically = false, pad: OverviewPad = OVERVIEW_PAD): Camera | undefined {
@@ -145,13 +146,13 @@ export function renderStep(
   api: ExcalidrawImperativeAPI,
   lesson: Lesson,
   step: number,
-  options: { animate: boolean; navigation?: object; changedIds?: string[]; appearIds?: ReadonlySet<string>; fitOverview?: boolean; animateOverview?: boolean; overviewMinZoom?: number; overviewCenter?: boolean; overviewPad?: OverviewPad; cameraMinZoom?: number; fitToViewport?: boolean; pointFrame?: number; frameInsets?: { right: number; bottom: number; top: number; left: number }; routeEdgeIds?: string[]; semanticFrames?: LessonFrame[]; onPointFrames?: (frames: PointFrame[]) => void; restoreCamera?: Camera; onCameraTarget?: (target: Camera) => void; onCameraDone?: (completed: boolean) => void; onFlashDone?: (completed: boolean) => void; camera?: boolean; onFitted?: () => void; focusOverride?: string[]; focusTitleId?: string; readableTarget?: boolean; forceHighlight?: boolean; panTo?: string[]; diagramId?: string },
+  options: { animate: boolean; navigation?: object | undefined; changedIds?: string[] | undefined; appearIds?: ReadonlySet<string> | undefined; fitOverview?: boolean | undefined; animateOverview?: boolean | undefined; overviewMinZoom?: number | undefined; overviewCenter?: boolean | undefined; overviewPad?: OverviewPad | undefined; cameraMinZoom?: number | undefined; fitToViewport?: boolean | undefined; pointFrame?: number | undefined; frameInsets?: { right: number; bottom: number; top: number; left: number } | undefined; routeEdgeIds?: string[] | undefined; semanticFrames?: LessonFrame[] | undefined; onPointFrames?: ((frames: PointFrame[]) => void) | undefined; restoreCamera?: Camera | undefined; onCameraTarget?: ((target: Camera) => void) | undefined; onCameraDone?: ((completed: boolean) => void) | undefined; onFlashDone?: ((completed: boolean) => void) | undefined; camera?: boolean | undefined; onFitted?: (() => void) | undefined; focusOverride?: string[] | undefined; focusTitleId?: string | undefined; readableTarget?: boolean | undefined; forceHighlight?: boolean | undefined; panTo?: string[] | undefined; diagramId?: string | undefined; fontStyle?: CanvasFontStyle | undefined },
 ): () => void {
   activeRender.get(api)?.();
   const trackCamera = options.appearIds === undefined && !!(options.restoreCamera || options.fitOverview || options.camera);
   const cameraSignal = beginCamera(api, options.navigation && { navigation: options.navigation, primary: trackCamera });
   const multi = lessonDiagrams(lesson).length > 1;
-  const all = diagramElements(lesson, options.diagramId ?? lessonDiagrams(lesson)[0].id);
+  const all = diagramElements(lesson, options.diagramId ?? lessonDiagrams(lesson)[0].id, options.fontStyle);
   if (multi) lesson = diagramLesson(lesson, options.diagramId);
   const fresh = new Set(
     (options.changedIds ??
@@ -338,10 +339,12 @@ export function renderStep(
       const marked = !!current.customData?.dlHighlight;
       if (current.strokeColor !== visual.strokeColor || current.strokeWidth !== visual.strokeWidth
         || current.backgroundColor !== visual.backgroundColor || marked !== anchor) {
-        current = { ...current, strokeColor: visual.strokeColor, strokeWidth: visual.strokeWidth,
+        const nextCustomData = marked === anchor ? current.customData : anchor ? { ...base.customData, dlHighlight: true } : base.customData;
+        const { customData: _prevCustomData, ...rest } = current;
+        current = { ...rest, strokeColor: visual.strokeColor, strokeWidth: visual.strokeWidth,
           backgroundColor: visual.backgroundColor,
-          customData: marked === anchor ? current.customData : anchor ? { ...base.customData, dlHighlight: true } : base.customData,
-          version: current.version + 1, versionNonce: (current.versionNonce + 1) >>> 0 };
+          ...(nextCustomData !== undefined ? { customData: nextCustomData } : {}),
+          version: current.version + 1, versionNonce: (current.versionNonce + 1) >>> 0 } as typeof current;
       }
       return withOpacity(current, opFor(base));
     });

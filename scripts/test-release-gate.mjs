@@ -10,6 +10,22 @@ import geometry from './fixtures/deck-geometry-cx673.json' with { type: 'json' }
 import cx673 from './fixtures/release-gate-cx673.json' with { type: 'json' };
 import { classifyReleaseResults, writeReleaseReport } from './lib/release-gate.mjs';
 
+const scopedPolicy = {
+  id: 'desktop-priority-20261120',
+  authorization: 'Jellow，2026-11-20 22:55 UTC+8：「按电脑优先调整本次发布标准，电脑测试必须通过，iPad 已知失败保留记录但不阻塞发布，然后上线。」',
+  knownFailure: {
+    spec: 'deck-card-aim',
+    viewport: 'ipad 1180×820',
+    point: 'point_02_07',
+    box: 'station_011',
+    messagePrefix: 'ipad: 7/7 高亮框 station_011 在画面里且不在卡片下',
+    errorName: 'AssertionError',
+    errorCode: 'ERR_ASSERTION',
+    failureKind: 'test-failure',
+  },
+  restore: 'iPad 横屏讲解卡布局修复并通过电脑与 iPad 验收后，移除此项豁免，恢复 required。',
+};
+
 const [known, dragPass] = cx673.results;
 const message = 'ipad: 7/7 高亮框 station_011 在画面里且不在卡片下';
 const shiftedBox = { id: 'station_011', r: { x: 520, y: 390, w: 201, h: 80 }, on: 0.98, under: 0.75 };
@@ -46,7 +62,10 @@ function checkOutcomes(row, failedIds) {
   assert.deepEqual(row.assertions.map(({ id }) => id).sort(), [...expected].sort());
   for (const entry of row.assertions) assert.equal(entry.status, failedIds.includes(entry.id) ? 'fail' : 'pass', entry.id);
   assert.equal(row.ok, failedIds.length === 0);
-  const gate = classifyReleaseResults([row]);
+  // Default production policy has no exemptions: any failure blocks release.
+  assert.deepEqual(classifyReleaseResults([row]), { allowed: [], blocking: row.ok ? [] : [row], requiredGreen: row.ok });
+  // Scoped override policy tests narrow known-failure matching.
+  const gate = classifyReleaseResults([row], scopedPolicy);
   const allowed = failedIds.length === 1 && failedIds[0] === 'station_011';
   assert.deepEqual(gate, { allowed: allowed ? [row] : [], blocking: !row.ok && !allowed ? [row] : [], requiredGreen: row.ok || allowed });
 }
@@ -91,7 +110,8 @@ for (const [why, cardPoint, activePoint, lastOffset, readOffset, occluded, faile
     assert.equal(m.point, cardPoint);
     assert.equal(m.secOffset, readOffset);
     const row = sampleRow(m);
-    assert.equal((await writeReleaseReport([row], {})).requiredGreen, !failed.includes('secOffset'));
+    assert.equal((await writeReleaseReport([row], {}, scopedPolicy)).requiredGreen, !failed.includes('secOffset'));
+    assert.equal((await writeReleaseReport([row], {})).requiredGreen, failed.length === 0);
     checkOutcomes(row, failed);
     assert.equal(m.secPoint, activePoint);
   });
@@ -157,14 +177,14 @@ for (const [why, assertions] of [
   ['PASS 仍附带错误', replace('card', { error: 'unexpected error' })],
 ]) {
   test('结构化记录' + why + ' 仍阻塞', () => {
-    assert.equal(classifyReleaseResults([{ ...valid, assertions }]).requiredGreen, false);
+    assert.equal(classifyReleaseResults([{ ...valid, assertions }], scopedPolicy).requiredGreen, false);
   });
 }
 
 test('外层 ok 必须与完整记录一致', () => {
   for (const row of [{ ...valid, ok: true }, { ...valid, assertions: allPass() },
     { name: known.name, ok: true }, { name: known.name, ok: true, assertions: allPass().slice(1) }]) {
-    assert.equal(classifyReleaseResults([row]).requiredGreen, false);
+    assert.equal(classifyReleaseResults([row], scopedPolicy).requiredGreen, false);
   }
 });
 
@@ -172,7 +192,7 @@ test('完整记录也不能盖过外层超时或浏览器错误', () => {
   const passed = { name: known.name, ok: true, assertions: allPass() };
   for (const row of [{ ...valid, error: 'TimeoutError: waitForFunction' },
     { ...passed, browserErrors: ['pageerror'] }, { ...passed, error: 'Error: unexpected' }]) {
-    assert.equal(classifyReleaseResults([row]).requiredGreen, false);
+    assert.equal(classifyReleaseResults([row], scopedPolicy).requiredGreen, false);
   }
 });
 
@@ -180,15 +200,15 @@ test('实时规格提前抛出同样 011 首错时阻塞', () => {
   assert.throws(() => assert.fail(`${message}（${JSON.stringify(geometry.ipad.observed.station_011)}）`), error => {
     const row = { name: known.name, ok: false, ...specFailure(error) };
     assert.equal(row.error.split('\n')[0], known.error.split('\n')[0]);
-    assert.equal(classifyReleaseResults([row]).requiredGreen, false);
+    assert.equal(classifyReleaseResults([row], scopedPolicy).requiredGreen, false);
     return true;
   });
 });
 
 test('旧 cx673 与缺少逐项状态的错误列表均不能放行，正式报告也阻塞', async t => {
-  assert.deepEqual(classifyReleaseResults(cx673.results), { allowed: [], blocking: [known], requiredGreen: false });
+  assert.deepEqual(classifyReleaseResults(cx673.results, scopedPolicy), { allowed: [], blocking: [known], requiredGreen: false });
   for (const collectedFailures of [[], [known], [known, known]]) {
-    assert.equal(classifyReleaseResults([{ ...known, collectedFailures }]).requiredGreen, false);
+    assert.equal(classifyReleaseResults([{ ...known, collectedFailures }], scopedPolicy).requiredGreen, false);
   }
   const dir = await mkdtemp(join(tmpdir(), 'release-gate-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -212,9 +232,10 @@ test('混合失败在报告中保留同一条 FAIL、截图路径和两个原始
   assert.match(failures[1].error, /正文超出卡片/);
 });
 
-test('卡位和遮挡比例可变，完整记录仅 011 遮挡仍允许', () => {
+test('默认严格策略下 011 遮挡也阻塞，仅显式豁免策略允许', () => {
   const otherRun = liveKnown({ error: withBox(shiftedBox) });
-  assert.deepEqual(classifyReleaseResults([otherRun]), { allowed: [otherRun], blocking: [], requiredGreen: true });
+  assert.deepEqual(classifyReleaseResults([otherRun]), { allowed: [], blocking: [otherRun], requiredGreen: false });
+  assert.deepEqual(classifyReleaseResults([otherRun], scopedPolicy), { allowed: [otherRun], blocking: [], requiredGreen: true });
 });
 
 for (const [reason, fields] of [
@@ -246,15 +267,15 @@ for (const [reason, fields] of [
 ]) {
   test(`${reason} 仍阻塞`, () => {
     const failure = liveKnown(fields);
-    assert.deepEqual(classifyReleaseResults([failure]), { allowed: [], blocking: [failure], requiredGreen: false });
+    assert.deepEqual(classifyReleaseResults([failure], scopedPolicy), { allowed: [], blocking: [failure], requiredGreen: false });
   });
 }
 
 test('已知项与其他失败并存时 required 失败', async () => {
   const other = { ...dragPass, ok: false, error: 'Error: card-drag failed' };
   const results = [valid, other];
-  assert.deepEqual(classifyReleaseResults(results), { allowed: [valid], blocking: [other], requiredGreen: false });
-  const report = await writeReleaseReport(results, {});
+  assert.deepEqual(classifyReleaseResults(results, scopedPolicy), { allowed: [valid], blocking: [other], requiredGreen: false });
+  const report = await writeReleaseReport(results, {}, scopedPolicy);
   assert.equal(report.requiredGreen, false);
   assert.match(report.summary, /required 未通过（1 项阻塞）/);
 });
@@ -272,7 +293,7 @@ test('原始 FAIL、截图路径、授权与恢复事项随发布判断留存', 
   await writeFile(env.GITHUB_STEP_SUMMARY, 'existing summary\n');
   const failed = { ...valid, screenshot: 'fail-deck-card-aim-899-1795177522916.png' };
   const results = [failed, dragPass];
-  const { requiredGreen, summary } = await writeReleaseReport(results, env);
+  const { requiredGreen, summary } = await writeReleaseReport(results, env, scopedPolicy);
   assert.equal(requiredGreen, true);
   const saved = JSON.parse(await readFile(env.E2E_RESULTS, 'utf8'));
   assert.deepEqual(saved.results, results);

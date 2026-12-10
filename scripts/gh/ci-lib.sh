@@ -12,7 +12,7 @@ ci_dispatch() {
   local inputs=()
   # CI_SPECS / CI_REPEAT：只跑指定 e2e spec（排查偶发用，不算合并前全套）。
   [ -z "${CI_SPECS:-}" ] || inputs+=(-f "specs=$CI_SPECS" -f "repeat=${CI_REPEAT:-1}")
-  gh workflow run ci.yml -R "$repo" --ref "$branch" "${inputs[@]}" >&2 || { echo "触发 ci 失败" >&2; return 1; }
+  gh workflow run ci.yml -R "$repo" --ref "$branch" ${inputs[@]+"${inputs[@]}"} >&2 || { echo "触发 ci 失败" >&2; return 1; }
   for i in $(seq 1 "${CI_FIND_TRIES:-30}"); do
     id=$(gh run list -R "$repo" --workflow ci.yml --event workflow_dispatch --commit "$sha" --json databaseId,createdAt \
       --jq "[.[] | select(.createdAt >= \"$since\")][0].databaseId // empty")

@@ -1,6 +1,7 @@
 import { createCourseStreamState } from './course-stream-state.mjs';
 import { connectCourseStream, rendererRejected } from './course-stream-connection.mjs';
-const idOK = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+import { streamIdOK } from '../../shared/constants.ts';
+const idOK = streamIdOK;
 // The last server-confirmed owner per stream. Only used to open that owner's own cache before the network answers.
 export const lastScopeKey = streamId => `turing-stream-owner:${streamId}`;
 const defaultStorage = () => { try { return globalThis.window?.localStorage ?? null; } catch { return null; } };

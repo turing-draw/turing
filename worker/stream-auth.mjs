@@ -1,8 +1,7 @@
 import { STREAM_GRANT_HEADER, streamError, streamIdOK } from './stream-protocol.mjs';
 import { streamJSON } from './stream-relay-core.mjs';
+import { STREAM_GET_ROUTES, STREAM_PUBLISH_ROUTES, STREAM_ROUTE_RE } from '../shared/constants.ts';
 
-const PUBLISH_ROUTES = new Set(['publish', 'publisher-events', 'lease']);
-const GET_ROUTES = new Set(['context', 'events', 'publisher-events']);
 const keyOK = value => typeof value === 'string' && /^[A-Za-z0-9_-]{32,256}$/.test(value);
 
 function configuredScope(streamId, env) {
@@ -33,18 +32,18 @@ export function createStreamRelayRouter({ now = Date.now } = {}) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/streams/')) return null;
     try {
-      const match = /^\/api\/streams\/([A-Za-z0-9_-]{1,128})\/(context|events|publisher-events|publish|snapshot-request|lease)$/.exec(url.pathname);
+      const match = STREAM_ROUTE_RE.exec(url.pathname);
       if (!match) throw streamError(404, 'not-found');
       if (url.search || url.hash || url.username || url.password) throw streamError(400, 'invalid-stream-url');
       const route = match[2];
-      if (request.method !== (GET_ROUTES.has(route) ? 'GET' : 'POST')) throw streamError(405, 'method-not-allowed');
+      if (request.method !== (STREAM_GET_ROUTES.has(route) ? 'GET' : 'POST')) throw streamError(405, 'method-not-allowed');
       // No CORS: browser traffic is same-origin. Native publishers can omit Origin.
       const origin = request.headers.get('origin');
       if (origin !== null && origin !== url.origin) throw streamError(403, 'cross-origin-forbidden');
       const scope = configuredScope(match[1], env);
       const authorization = request.headers.get('authorization');
       let publish = false;
-      if (PUBLISH_ROUTES.has(route) || authorization !== null) {
+      if (STREAM_PUBLISH_ROUTES.has(route) || authorization !== null) {
         if (!keyOK(env.STREAM_PUBLISH_KEY)) throw streamError(503, 'stream-publisher-not-configured');
         // Plain HTTP is only for isolated loopback tests; remote publishers must use HTTPS.
         if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw streamError(400, 'https-required');
@@ -65,6 +64,11 @@ export function createStreamRelayRouter({ now = Date.now } = {}) {
       }
       headers.set(STREAM_GRANT_HEADER, JSON.stringify(grant));
       return await env.STREAM_RELAYS.getByName(`${scope.ownerId}/${scope.streamId}`).fetch(new Request(request, { headers }));
-    } catch (error) { return streamJSON({ ok: false, error: error.code ?? 'relay-unavailable' }, error.status ?? 503); }
+    } catch (error) {
+      if (!error?.code) {
+        console.error(JSON.stringify({ event: 'stream-auth-unexpected-error', path: url.pathname, errorName: error?.name ?? 'Error' }));
+      }
+      return streamJSON({ ok: false, error: error?.code ?? 'relay-unavailable' }, error?.status ?? 503);
+    }
   };
 }

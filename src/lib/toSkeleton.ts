@@ -12,7 +12,8 @@ import { parallelDecor } from './parallelDecor';
 import { parallelInferenceEnabled } from './parallel';
 import { canvasLesson } from './noteRole';
 import { avoidOverlaps } from './overlapAvoid';
-import { sceneFontsReady } from './sceneFonts';
+import { areSceneFontsLoaded, onSceneFontsLoaded, sceneFontsReady } from './sceneFonts';
+import { canvasFontFamily, DEFAULT_CANVAS_FONT, normalizeCanvasFont, type CanvasFontStyle } from './canvasFont.mjs';
 
 export { edgeStroke } from './lineStyle';
 
@@ -24,11 +25,27 @@ export const moduleChipsEnabled = () => (globalThis as typeof globalThis & { __d
 
 // 场景按图复用；首次加载只准备当前图，其余图可在空闲时准备。
 const scenes = new Map<string, ReturnType<typeof toSkeleton>>();
+const staleFontScenes = new Map<string, CanvasFontStyle>();
 const pendingScenes = new Map<string, Promise<void>>();
-const sceneKey = (lesson: Lesson, id: string) => {
+onSceneFontsLoaded(style => {
+  for (const [key, entryStyle] of [...staleFontScenes]) {
+    if (entryStyle === style) {
+      scenes.delete(key);
+      staleFontScenes.delete(key);
+    }
+  }
+});
+const evictIfFontReady = (lesson: Lesson, key: string, style: CanvasFontStyle) => {
+  if (staleFontScenes.has(key) && areSceneFontsLoaded(lesson, style)) {
+    scenes.delete(key);
+    staleFontScenes.delete(key);
+  }
+};
+const sceneKey = (lesson: Lesson, id: string, fontStyle: CanvasFontStyle = DEFAULT_CANVAS_FONT) => {
   const l = diagramLesson(lesson, id);
-  // 原样式开关只影响绘制场景，不改变 ELK 布局缓存及其输入。
-  const base = JSON.stringify([id, l.layout, l.direction, l.rootDirection, !!l.__showCodeNames, l.nodes, l.edges, l.groups, semanticLinesEnabled(), parallelInferenceEnabled(lesson)]);
+  const style = normalizeCanvasFont(fontStyle);
+  // 原样式与字体风格只影响绘制场景，不改变 ELK 布局缓存及其输入。
+  const base = JSON.stringify([id, l.layout, l.direction, l.rootDirection, !!l.__showCodeNames, l.nodes, l.edges, l.groups, semanticLinesEnabled(), parallelInferenceEnabled(lesson), style]);
   // 模块名和颜色来自另一张图；变化时只重建场景，不触发当前图布局。
   const chips = moduleChipsEnabled() ? moduleChips(lesson, l) : [];
   const content = chips.length ? `${base}|modules:${JSON.stringify(chips)}` : base;
@@ -38,15 +55,20 @@ const sceneKey = (lesson: Lesson, id: string) => {
   const elk = `${content}|elk`;
   return cachedLayout(l) || scenes.has(elk) ? elk : `${content}|dagre`;
 };
-export function hasDiagramScene(lesson: Lesson, id: string) {
-  return scenes.has(sceneKey(lesson, id));
+export function hasDiagramScene(lesson: Lesson, id: string, fontStyle: CanvasFontStyle = DEFAULT_CANVAS_FONT) {
+  const style = normalizeCanvasFont(fontStyle);
+  const key = sceneKey(lesson, id, style);
+  evictIfFontReady(lesson, key, style);
+  return scenes.has(key);
 }
-export async function prepareDiagramScene(lesson: Lesson, id: string) {
-  await sceneFontsReady(lesson);
-  const key = sceneKey(lesson, id);
+export async function prepareDiagramScene(lesson: Lesson, id: string, fontStyle: CanvasFontStyle = DEFAULT_CANVAS_FONT) {
+  const style = normalizeCanvasFont(fontStyle);
+  const ready = await sceneFontsReady(lesson, 8000, style);
+  const key = sceneKey(lesson, id, style);
+  evictIfFontReady(lesson, key, style);
   if (scenes.has(key)) {
     if (key.endsWith('|dagre') || cachedLayout(lesson, id)) await prepareLayout(lesson, id);
-    diagramElements(lesson, id);
+    diagramElements(lesson, id, style);
     return;
   }
   if (pendingScenes.has(key)) return pendingScenes.get(key);
@@ -54,30 +76,40 @@ export async function prepareDiagramScene(lesson: Lesson, id: string) {
     try {
       await prepareLayout(lesson, id);
       const t1 = performance.now();
-      diagramElements(lesson, id);
+      diagramElements(lesson, id, style);
+      if (!ready && !areSceneFontsLoaded(lesson, style)) staleFontScenes.set(sceneKey(lesson, id, style), style);
       performance.measure?.(`dl:scene:${id}`, { start: t1, end: performance.now() });
     } finally { pendingScenes.delete(key); }
   })();
   pendingScenes.set(key, work);
   return work;
 }
-export async function prepareDiagramScenes(lesson: Lesson, diagramId?: string) {
+export async function prepareDiagramScenes(lesson: Lesson, diagramId?: string, fontStyle: CanvasFontStyle = DEFAULT_CANVAS_FONT) {
   const t0 = performance.now();
-  if (diagramId !== undefined) await prepareDiagramScene(lesson, diagramId);
-  else for (const d of lessonDiagrams(lesson)) await prepareDiagramScene(lesson, d.id);
+  if (diagramId !== undefined) await prepareDiagramScene(lesson, diagramId, fontStyle);
+  else for (const d of lessonDiagrams(lesson)) await prepareDiagramScene(lesson, d.id, fontStyle);
   performance.measure?.('dl:prepare', { start: t0, end: performance.now() });
 }
-export function diagramElements(lesson: Lesson, diagramId: string) {
-  const key = sceneKey(lesson, diagramId);
+export function diagramElements(lesson: Lesson, diagramId: string, fontStyle: CanvasFontStyle = DEFAULT_CANVAS_FONT) {
+  const style = normalizeCanvasFont(fontStyle);
+  const key = sceneKey(lesson, diagramId, style);
+  evictIfFontReady(lesson, key, style);
   let elements = scenes.get(key);
   if (!elements) {
-    elements = toSkeleton(lesson, diagramId); scenes.set(key, elements);
-    while (scenes.size > 24) scenes.delete(scenes.keys().next().value!);
+    elements = toSkeleton(lesson, diagramId, style); scenes.set(key, elements);
+    if (!areSceneFontsLoaded(lesson, style)) staleFontScenes.set(key, style);
+    else staleFontScenes.delete(key);
+    while (scenes.size > 24) {
+      const oldest = scenes.keys().next().value!;
+      scenes.delete(oldest);
+      staleFontScenes.delete(oldest);
+    }
   } else { scenes.delete(key); scenes.set(key, elements); }
   return elements;
 }
 
-export function toSkeleton(lesson: Lesson, diagramId?: string) {
+export function toSkeleton(lesson: Lesson, diagramId?: string, fontStyle: CanvasFontStyle = DEFAULT_CANVAS_FONT) {
+  const fontFamily = canvasFontFamily(fontStyle);
   const fullLesson = lesson;
   const sourceDiagram = diagramLesson(lesson, diagramId);
   lesson = canvasLesson(sourceDiagram);
@@ -177,7 +209,7 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
     skeleton.push({
       type: 'text', id: groupTitleIds.set(group.id, generatedId(`${group.id}_title`)).get(group.id)!,
       x: titleX, y: titleY,
-      text: group.label || group.id, fontSize: flattened ? labelSize - 2 : labelSize, strokeColor: pal ? pal[0] : '#495057',
+      text: group.label || group.id, fontSize: flattened ? labelSize - 2 : labelSize, fontFamily, strokeColor: pal ? pal[0] : '#495057',
       customData: { step: group.step, dlOwner: group.id },
     });
   }
@@ -206,7 +238,7 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
     const [strokeColor, backgroundColor] = colors[node.color || 'blue'] || colors.blue;
     skeleton.push({ type: node.shape, id: node.id, ...positions.nodes[node.id],
       strokeColor, backgroundColor, fillStyle: 'solid', strokeWidth: 2, roughness: 0,
-      label: { text: positions.wrapped?.[node.id] ?? node.label, fontSize: 20, strokeColor: '#1e293b' }, ...metadata(node.step) });
+      label: { text: positions.wrapped?.[node.id] ?? node.label, fontSize: 20, fontFamily, strokeColor: '#1e293b' }, ...metadata(node.step) });
     const code = lesson.__showCodeNames ? sourceLabel(node.refs) : '';
     if (code) {
       const id = generatedId(`${node.id}_code`); nodeCodeIds.set(node.id, id);
@@ -220,7 +252,7 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
       const id = generatedId(`${edge.id}_label`); edgeLabelIds.set(edge.id, id);
       skeleton.push({ type: 'text', id,
       x: route.x - textWidth(edge.label) / 2, y: route.y - 10,
-      text: edge.label, fontSize: 16, strokeColor: edgeSourceStroke(lesson, edge),
+      text: edge.label, fontSize: 16, fontFamily, strokeColor: edgeSourceStroke(lesson, edge),
       customData: { step: edge.step, dlOwner: edge.id } });
     }
     const code = lesson.__showCodeNames ? sourceLabel(edge.refs) : '';
@@ -232,6 +264,29 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
   }
   let baseElements = convertToExcalidrawElements(skeleton, { regenerateIds: false });
   const byElementId = new Map(baseElements.map(element => [element.id, element]));
+  const replaced = new Map<string, (typeof baseElements)[number]>();
+  // 宽字符（如连续 W）在普通体下可能比估算字宽更宽：仅在组标题实测超出分组右边框时微缩字号，不改变 ELK 框尺寸。
+  for (const [groupId, titleId] of groupTitleIds) {
+    const title = byElementId.get(titleId), box = groupBoxes[groupId], frame = byElementId.get(groupId);
+    if (!title || title.type !== 'text' || !box || frame?.customData?.dlFlattened) continue;
+    const pre = positions.groups?.[groupId];
+    const rightPad = pre ? pre.pad : styleFor(box.depth).labelPad;
+    const avail = box.x + box.width - title.x - rightPad;
+    if (avail > 24 && title.width > avail + 1) {
+      const nextSize = Math.max(11, Math.floor(title.fontSize * (avail / title.width)));
+      if (nextSize < title.fontSize) {
+        const [fitted] = convertToExcalidrawElements([{
+          type: 'text', id: title.id, x: title.x, y: title.y, text: title.text,
+          fontSize: nextSize, fontFamily, strokeColor: title.strokeColor,
+          ...(title.customData ? { customData: title.customData } : {}),
+        }], { regenerateIds: false });
+        if (fitted) {
+          const dy = Math.round((title.height - fitted.height) / 2);
+          replaced.set(title.id, dy ? { ...fitted, y: title.y + dy } : fitted);
+        }
+      }
+    }
+  }
   const shifted = new Map<string, { x: number; y: number }>();
   for (const [owner, id] of nodeCodeIds) {
     const code = byElementId.get(id), box = positions.nodes[owner];
@@ -240,6 +295,18 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
     const top = box.y + (box.height - label.height - CODE_GAP - code.height) / 2;
     shifted.set(label.id, { x: label.x, y: top });
     shifted.set(id, { x: box.x + (box.width - code.width) / 2, y: top + label.height + CODE_GAP });
+  }
+  if (lesson.layout === 'sequence') {
+    for (const [owner, id] of edgeLabelIds) {
+      if (edgeCodeIds.has(owner)) continue;
+      const label = byElementId.get(id), route = positions.edges[owner];
+      if (!label || !route) continue;
+      // 时序图多行消息标签按实测高度向上让位，保证底边始终位于箭头线上方。
+      const arrowY = route.points[0]?.y ?? (route.y + 28);
+      const y = Math.min(label.y, arrowY - label.height - 8);
+      const x = route.x - label.width / 2;
+      if (x !== label.x || y !== label.y) shifted.set(id, { x, y });
+    }
   }
   for (const [owner, id] of edgeCodeIds) {
     const code = byElementId.get(id), label = byElementId.get(edgeLabelIds.get(owner) || ''), route = positions.edges[owner];
@@ -250,9 +317,14 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
     if (label) shifted.set(label.id, { x: route.x - label.width / 2, y: top });
     shifted.set(id, { x: route.x - code.width / 2, y: top + (label?.height ?? 0) + (label ? CODE_GAP : 0) });
   }
-  if (shifted.size) baseElements = baseElements.map(element => shifted.has(element.id) ? { ...element, ...shifted.get(element.id)! } : element);
+  if (replaced.size || shifted.size) {
+    baseElements = baseElements.map(element => {
+      const next = replaced.get(element.id) ?? element;
+      return shifted.has(next.id) ? { ...next, ...shifted.get(next.id)! } : next;
+    });
+  }
   baseElements.forEach(element => ids.add(element.id));
-  const decor = parallelDecor(lesson, baseElements, generatedId, parallelInferenceEnabled(fullLesson));
+  const decor = parallelDecor(lesson, baseElements, generatedId, parallelInferenceEnabled(fullLesson), fontFamily);
   const firstNode = baseElements.findIndex(element => nodeIds.has(element.id));
   const insertAt = firstNode < 0 ? baseElements.length : firstNode;
   const elements = decor.back.length || decor.front.length
@@ -273,7 +345,7 @@ export function toSkeleton(lesson: Lesson, diagramId?: string) {
     chipSkeleton.push({ type: 'rectangle', id: generatedId(`${chip.owner}_module_chip`), x: 0, y: 0, width: 1, height: 1,
       backgroundColor, strokeColor: 'transparent', fillStyle: 'solid', roughness: 0, roundness: { type: 3 }, customData });
     chipSkeleton.push({ type: 'text', id: generatedId(`${chip.owner}_module_label`), x: 0, y: 0,
-      text: `▸ ${chip.name}`, fontSize: 13, strokeColor: textColor, customData });
+      text: `▸ ${chip.name}`, fontSize: 13, fontFamily, strokeColor: textColor, customData });
   }
   const chipElements = convertToExcalidrawElements(chipSkeleton, { regenerateIds: false });
   type Bounds = { x: number; y: number; width: number; height: number };

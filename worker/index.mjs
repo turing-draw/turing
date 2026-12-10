@@ -1,6 +1,7 @@
+import { legacySessionIdOK } from "../shared/constants.ts";
 // 云端仅提供只读数据和静态资源，无 Node 后端、AI 调用或密钥。
 const security = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "x-frame-options": "DENY" };
-const idOK = id => typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+const idOK = legacySessionIdOK;
 const jwksCache = new Map();
 const json = (data, status = 200, extra = {}) => new Response(status === 204 ? null : JSON.stringify(data), {
   status, headers: { ...security, "cache-control": "no-store", "content-type": "application/json; charset=utf-8", ...extra },

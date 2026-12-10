@@ -1,6 +1,6 @@
 import { useT } from "./i18n.tsx";
 import type { MessageKey } from "./i18n.mjs";
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { createTeachingActionQueue, parseTeachingAction, validateTeachingFrame } from './teaching-actions.mjs';
 import type { Lesson, LessonFrame, DemoHop } from './types';

@@ -1,5 +1,7 @@
 // content-zh marks author/API diagnostics and unchanged content matching, outside product UI.
 // Transient, manual teaching beats. This is not snapshot invalidation or a replay log.
+import { ACTION_TTL_MS } from '../../shared/constants.ts';
+import { isOffCanvasNote } from '../../shared/note-role.ts';
 export const TEACHING_ACTION_EVENT = 'teaching-action';
 const DEFAULTS = { maxEventBytes: 64 * 1024, maxFramesPerEvent: 12, maxQueuedFrames: 48,
   maxQueuedBytes: 256 * 1024, maxSeenEvents: 256 };
@@ -74,12 +76,7 @@ export function validateTeachingFrame(frame, lesson) {
   if (!lesson || !Array.isArray(lesson.nodes) || !Array.isArray(lesson.edges) || (lesson.diagrams?.length ?? 0) > 1) {
     fail('invalid-frame', 'An applied single-diagram lesson is required');
   }
-  const nodes = new Set(lesson.nodes.filter(node => {
-    if (node.kind !== 'note') return true;
-    if (node.role) return node.role === 'note';
-    const first = node.label.split(/\r\n|\n|\r/, 1)[0];
-    return first !== '图例' && !first.endsWith('范围'); // content-zh
-  }).map(node => node.id));
+  const nodes = new Set(lesson.nodes.filter(node => !isOffCanvasNote(node)).map(node => node.id));
   const edges = new Set(lesson.edges.filter(edge => nodes.has(edge.from) && nodes.has(edge.to)).map(edge => edge.id));
   const visible = new Set([...nodes, ...edges]);
   for (let pass = 0; pass < 5; pass++) for (const group of lesson.groups ?? []) {
@@ -131,7 +128,7 @@ export function createTeachingActionQueue({ getScope, validateFrame, playFrame, 
     syncScope();
     try {
       const { event, bytes, fingerprint } = parse(raw, limits);
-      if (expiresAt !== undefined && (!Number.isSafeInteger(expiresAt) || expiresAt <= now() || expiresAt > now() + 30000)) {
+      if (expiresAt !== undefined && (!Number.isSafeInteger(expiresAt) || expiresAt <= now() || expiresAt > now() + ACTION_TTL_MS)) {
         return rejected('action-expired', 'Teaching action deadline is invalid or has passed');
       }
       if (!scope) return rejected('missing-scope', 'No applied lesson scope');

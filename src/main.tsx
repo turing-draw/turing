@@ -29,7 +29,7 @@ import { readDiagramPositions, writeDiagramPositions, recordDiagramPosition, dia
 import { createModuleJump, waitForModuleJumps, type ModuleJump } from "./lib/moduleJump";
 import { validateLesson } from "./lib/validate";
 import { isOverviewPoint, displayTitle, plainTitle, lessonDiagrams, elementDiagrams, stepDiagram, diagramLesson, pointContent, readerPointContent } from "./lib/lesson.mjs";
-import { renderStep, cancelCamera, setViewInsets, cameraViewport, setSceneTheme, reducedMotion, watchReadOnlySelection, onHighlights, resolveBreatheStyle } from "./lib/player";
+import { renderStep, cancelCamera, setViewInsets, cameraViewport, setSceneTheme, watchReadOnlySelection, onHighlights, resolveBreatheStyle } from "./lib/player";
 import { EMBED_OVERVIEW_PAD } from "./lib/overviewFit.mjs";
 import { createBreatheLayer, resolveBreathePick, type BreatheLayer } from "./lib/breathe";
 import { POINT_LABEL_PX, type PointFrame } from "./lib/pointFraming";
@@ -47,6 +47,8 @@ import { readerText } from "./lib/readerText";
 import { createEdgeFlowLayer, flowEdgeIds, type EdgeFlowLayer } from "./lib/edgeFlow";
 import { createMotionLayer, edgePath, motionStyleForEdge, pathLength, type MotionTrack } from "./lib/flowMotion";
 import { edgeStroke, hasDiagramScene, prepareDiagramScene, prepareDiagramScenes } from "./lib/toSkeleton";
+import { cancelOtherSceneFontWaits, onSceneFontsLoaded } from "./lib/sceneFonts";
+import { readCanvasFont, writeCanvasFont, type CanvasFontStyle } from "./lib/canvasFont.mjs";
 import { edgeSourceStroke, edgeStyle, semanticLinesEnabled, watchRawLines } from "./lib/lineStyle";
 import { hasStoredLayout, hydrateLayouts, preloadLayoutEngine } from "./lib/groupLayout";
 // 首屏提速：无本地布局缓存时与课程数据并行预热排版引擎；回访缓存命中时跳过预热，冷命中再按需加载。
@@ -64,7 +66,7 @@ const CLOUD_MODE = import.meta.env.VITE_TURING_MODE === "cloud";
 // 所以全部走 Excalidraw 导出用的直绘分支（见 scripts/patch-excalidraw-idle.mjs），缩放全程清晰。
 // window.__dlDirectDraw = () => false 可临时切回原行为做对比。
 const DIRECT_TYPES = new Set(["rectangle", "diamond", "ellipse", "arrow", "line", "text"]);
-(globalThis as unknown as { __dlDirectDraw?: (el: ExcalidrawElement) => boolean }).__dlDirectDraw = el => DIRECT_TYPES.has(el.type);
+globalThis.__dlDirectDraw = el => DIRECT_TYPES.has(el.type);
 
 // 讲解：id=画布点中的元素（null=由目录或方向键打开）
 type Camera = Pick<ReturnType<ExcalidrawImperativeAPI["getAppState"]>, "scrollX" | "scrollY" | "zoom">;
@@ -89,7 +91,7 @@ const semanticStroke = (el: { strokeColor: string; customData?: Record<string, u
 // 画布描边一律实线，演示动画按数据的语义线型（跨进程 = 红色非实线）选样式。
 const semanticStrokeStyle = (el: { strokeStyle: string; customData?: Record<string, unknown> | null }) =>
   typeof el.customData?.dlSemanticStyle === "string" ? el.customData.dlSemanticStyle : el.strokeStyle;
-function LineSwatch({ style, color, strokeColor }: { style?: string; color?: string; strokeColor?: string }) {
+function LineSwatch({ style, color, strokeColor }: { style?: string | undefined; color?: string | undefined; strokeColor?: string | undefined }) {
   const dash = style === "dashed" ? "6 4" : style === "dotted" ? "1.5 3.5" : undefined;
   const stroke = strokeColor ?? edgeStroke(color);
   return (
@@ -119,7 +121,7 @@ const parseTermHref = (href?: string) => {
 
 const markdownPlugins = [remarkGfm, remarkLinkedStrong, remarkReaderMetadata];
 const markdownCache = new WeakMap<Components, Map<string, React.ReactElement>>();
-const MarkdownBody = React.memo(function MarkdownBody({ text, components, views }: { text: string; components: Components; views?: ViewPlan }) {
+const MarkdownBody = React.memo(function MarkdownBody({ text, components, views }: { text: string; components: Components; views?: ViewPlan | undefined }) {
   let cache = markdownCache.get(components);
   if (!cache) { cache = new Map(); markdownCache.set(components, cache); }
   const key = views?.frameIds.length ? `${text}\u0000${JSON.stringify(views)}` : text;
@@ -354,11 +356,30 @@ function ShortcutList({ id }: { id: string }) {
   </dl>;
 }
 
-function SettingsMenu({ theme, onToggleTheme, onOpenSearch, onCopyLink }: {
+function handleFontRadioKey(
+  event: React.KeyboardEvent<HTMLDivElement>,
+  fontStyle: CanvasFontStyle,
+  onChange: (next: CanvasFontStyle) => void,
+  includeVertical = false,
+) {
+  const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
+  const vertical = includeVertical && (event.key === "ArrowUp" || event.key === "ArrowDown");
+  if (!horizontal && !vertical) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const next: CanvasFontStyle = fontStyle === "hand" ? "normal" : "hand";
+  onChange(next);
+  const radios = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  radios[next === "hand" ? 0 : 1]?.focus({ preventScroll: true });
+}
+
+function SettingsMenu({ theme, onToggleTheme, fontStyle, onChangeFontStyle, onOpenSearch, onCopyLink }: {
   theme: ThemeMode;
   onToggleTheme: () => void;
-  onOpenSearch?: (returnFocusTo?: HTMLElement | null) => void;
-  onCopyLink?: () => Promise<boolean> | boolean;
+  fontStyle: CanvasFontStyle;
+  onChangeFontStyle: (next: CanvasFontStyle) => void;
+  onOpenSearch?: ((returnFocusTo?: HTMLElement | null) => void) | undefined;
+  onCopyLink?: (() => Promise<boolean> | boolean) | undefined;
 }) {
   const { locale, setLocale, t } = useT();
   const [open, setOpen] = useState(false);
@@ -415,6 +436,16 @@ function SettingsMenu({ theme, onToggleTheme, onOpenSearch, onCopyLink }: {
             onClick={() => { if (!dark) onToggleTheme(); }}>
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8a5.6 5.6 0 1 0 7.3 7.3Z" /></svg>
           </button>
+        </div>
+      </div>
+      <div className="dl-settings-row" role="group" aria-labelledby="dl-font-label">
+        <span id="dl-font-label">{t("fontStyle")}</span>
+        <div className="dl-seg dl-text-seg" role="radiogroup" aria-labelledby="dl-font-label"
+          onKeyDown={event => handleFontRadioKey(event, fontStyle, onChangeFontStyle)}>
+          <button type="button" role="radio" aria-checked={fontStyle === "hand"} className="dl-settings-item dl-seg-btn"
+            onClick={() => onChangeFontStyle("hand")}>{t("fontHandDrawn")}</button>
+          <button type="button" role="radio" aria-checked={fontStyle === "normal"} className="dl-settings-item dl-seg-btn"
+            onClick={() => onChangeFontStyle("normal")}>{t("fontNormal")}</button>
         </div>
       </div>
       <div className="dl-settings-row" role="group" aria-labelledby="dl-language-label">
@@ -722,6 +753,7 @@ function App() {
   const fullOverviewActive = useRef(false);
   const fullOverviewCard = useRef<{ x: number; y: number } | null>(null);
   const skipNextCamera = useRef(false);
+  const skipNextFontFlash = useRef(false);
   const scenePending = useRef(false);
   const switchStarted = useRef<number | null>(null);
   const [navTick, setNavTick] = useState(0);
@@ -729,6 +761,8 @@ function App() {
   const [theme, setTheme] = useState<ThemeMode>(initialTheme);
   // 地址里指定了主题也算手动：不跟随系统深浅色变化。
   const themeManual = useRef(viewParams.theme !== null || readStoredTheme() !== null);
+  const [fontStyle, setFontStyle] = useState<CanvasFontStyle>(() => readCanvasFont());
+  const fontStyleRef = useRef<CanvasFontStyle>(fontStyle);
   const activeCardRef = useRef<HTMLButtonElement | null>(null);
   const revealedToc = useRef<string | null>(null);
   const cardsRef = useRef<HTMLDivElement | null>(null);
@@ -772,7 +806,7 @@ function App() {
     const release = (event: Event) => {
       preserveCamera.current = false;
       const target = event.target as HTMLElement | null;
-      if (teachingRun.current && !target?.closest?.('.dl-teaching') && event.type !== 'resize') teaching.current?.cancel('navigation');
+      if (teachingRun.current && !target?.closest?.('.dl-teaching, .dl-settings') && event.type !== 'resize') teaching.current?.cancel('navigation');
       if (event.type === "pointerdown" && target?.tagName === "CANVAS" && wrapRef.current?.contains(target)) {
         const pointer = event as PointerEvent;
         // 从按下时保护 chip，避免更新在 pointerdown 和 pointerup 之间换掉场景。
@@ -1206,8 +1240,8 @@ function App() {
       ? { right: 0, bottom: fixedBottom, top: Math.max(tabsBottom, zoomTop), left: 0 }
       : { right: fixedRight, bottom: 72, top: Math.max(tabsBottom, zoomTop), left: 0 };
     setViewInsets(insets);
-    (window as unknown as { __dlViewInsets: typeof insets; __dlFrameInsets: typeof insets }).__dlViewInsets = insets;
-    (window as unknown as { __dlFrameInsets: typeof insets }).__dlFrameInsets = popupFrameInsets.current;
+    window.__dlViewInsets = insets;
+    window.__dlFrameInsets = popupFrameInsets.current;
     if (card) card.inert = compact && drawerOpen;
   }, [compact, drawerOpen, overviewStart, pop]);
   // 在 renderStep 安排镜头之前测量当前卡片（切步后内容已提交）。
@@ -1232,9 +1266,9 @@ function App() {
       camera,
       link: linkFocus,
       frame: pointFrameRef.current,
-      scrollTop,
-      overview: overviewStartRef.current || undefined,
-      view: wrapRef.current ? `${wrapRef.current.clientWidth}:${wrapRef.current.clientHeight}` : undefined,
+      ...(scrollTop !== undefined ? { scrollTop } : {}),
+      ...(overviewStartRef.current ? { overview: true } : {}),
+      ...(wrapRef.current ? { view: `${wrapRef.current.clientWidth}:${wrapRef.current.clientHeight}` } : {}),
     };
   }, [linkFocus, cameraToRemember]);
   const remember = useCallback(() => {
@@ -1248,7 +1282,7 @@ function App() {
       if (api) cancelCamera(api);
       setFocusCleared(false);
       switchStarted.current = started;
-      scenePending.current = !!sceneLessonRef.current && !hasDiagramScene(sceneLessonRef.current, id);
+      scenePending.current = !!sceneLessonRef.current && !hasDiagramScene(sceneLessonRef.current, id, fontStyleRef.current);
       diagramRef.current = id; setDiagram(id);
       if (tipRef.current) tipRef.current.hidden = true;
     }
@@ -1403,6 +1437,22 @@ function App() {
     });
   };
 
+  const changeFontStyle = useCallback((next: CanvasFontStyle) => {
+    writeCanvasFont(next);
+    if (next === fontStyleRef.current) return;
+    fontStyleRef.current = next;
+    cancelOtherSceneFontWaits(next);
+    if (lessonRef.current && renderedLesson.current) skipNextFontFlash.current = true;
+    setFontStyle(next);
+  }, []);
+
+  useEffect(() => onSceneFontsLoaded(loadedStyle => {
+    if (loadedStyle === fontStyleRef.current && lessonRef.current) {
+      skipNextFontFlash.current = true;
+      setSceneTick(n => n + 1);
+    }
+  }), []);
+
   // 即使重访同一景，旧测量也不能领取新导航的避让名额。
   const cameraNavigation = React.useMemo(() => ({}), [
     lesson, pointFrameKey, navTick, viewTick, compact, compactPopOpen, linkFocus, focusCleared, teachingTick, overviewStart,
@@ -1414,10 +1464,10 @@ function App() {
       api.updateScene({ elements: [] });
       return;
     }
-    if (!hasDiagramScene(sceneLesson, diagram)) {
+    if (!hasDiagramScene(sceneLesson, diagram, fontStyle)) {
       if (lessonRef.current === lesson && diagramRef.current === diagram) scenePending.current = true;
       let active = true;
-      void prepareDiagramScene(sceneLesson, diagram).then(() => { if (active) setSceneTick(n => n + 1); });
+      void prepareDiagramScene(sceneLesson, diagram, fontStyle).then(() => { if (active) setSceneTick(n => n + 1); });
       return () => { active = false; };
     }
     if (lessonRef.current === lesson && diagramRef.current === diagram) scenePending.current = false;
@@ -1425,19 +1475,22 @@ function App() {
     if (presentation && !presentation.signal.aborted) {
       const { frame } = presentation;
       const current = () => teachingRun.current === presentation && !presentation.signal.aborted;
+      let restarting = false;
       const stop = renderStep(api, sceneLesson, step, {
-        navigation: cameraNavigation, diagramId: diagram, animate: false, camera: !presentation.finished,
+        navigation: cameraNavigation, diagramId: diagram, fontStyle, animate: false, camera: !presentation.finished,
         focusOverride: frame.focus, forceHighlight: true,
         semanticFrames: [frame], pointFrame: 0, routeEdgeIds: frame.demo.map(hop => hop.edge),
         onCameraDone: completed => {
-          if (!current() || presentation.finished) return;
+          if (!current() || presentation.finished || restarting) return;
           if (!completed) { presentation.fail(new Error('Framing interrupted')); return; }
           const elements = new Map(api.getSceneElements().map(element => [element.id, element]));
           const tracks: MotionTrack[] = frame.demo.flatMap((hop, index) => {
             const element = elements.get(hop.edge);
             if (!element || !('points' in element)) return [];
             const path = edgePath(element);
-            return pathLength(path) > 0 ? [{ path, reverse: hop.reverse, direction: hop.direction,
+            return pathLength(path) > 0 ? [{ path,
+              ...(hop.reverse !== undefined ? { reverse: hop.reverse } : {}),
+              ...(hop.direction !== undefined ? { direction: hop.direction } : {}),
               color: element.strokeColor, style: motionStyleForEdge(semanticStroke(element), semanticStrokeStyle(element)),
               delay: index * 0.7, duration: 0.6 }] : [];
           });
@@ -1447,11 +1500,17 @@ function App() {
         },
       });
       presentation.stop = stop;
-      return () => { stop(); motionLayer.current?.stop(); };
+      return () => {
+        restarting = teachingRun.current === presentation && !presentation.signal.aborted;
+        stop();
+        motionLayer.current?.stop();
+      };
     }
     // 首屏可读总览；之后切步镜头移到该步 + 高亮（全部元素始终可见）
     const preserve = preserveCamera.current || skipNextCamera.current;
+    const skipFlash = skipNextFontFlash.current;
     skipNextCamera.current = false;
+    skipNextFontFlash.current = false;
     const lessonKey = lesson.title;
     if (overviewLessonKey.current !== lessonKey) {
       overviewLessonKey.current = lessonKey;
@@ -1504,7 +1563,8 @@ function App() {
     const stop = renderStep(api, sceneLesson, step, {
       navigation: cameraNavigation,
       diagramId: diagram,
-      animate: !preserve && !jump?.gate.flashDone,
+      fontStyle,
+      animate: !preserve && !skipFlash && !jump?.gate.flashDone,
       appearIds,
       fitOverview,
       animateOverview: manual && fitOverview,
@@ -1551,11 +1611,11 @@ function App() {
     renderedLesson.current = true;
     renderedCourse.current = lesson;
     renderedSessionId.current = lessonSessions.current.get(lesson) ?? null;
-    const w = window as unknown as { __dlDiag?: { current: string; list: typeof diagrams; lastSwitchMs: number } };
+    const w = window;
     w.__dlDiag = { current: diagram, list: diagrams, lastSwitchMs: switchStarted.current === null ? w.__dlDiag?.lastSwitchMs ?? 0 : performance.now() - switchStarted.current };
     switchStarted.current = null;
     return stop;
-  }, [api, lesson, sceneLesson, step, activePoint, linkFocus, focusCleared, diagram, navTick, multi, diagrams, compact, compactPopOpen, viewTick, sceneTick, semanticLines, pointFrameKey, teachingTick, overviewStart, cameraNavigation, planOwner]);
+  }, [api, lesson, sceneLesson, step, activePoint, linkFocus, focusCleared, diagram, navTick, multi, diagrams, compact, compactPopOpen, viewTick, sceneTick, semanticLines, fontStyle, pointFrameKey, teachingTick, overviewStart, cameraNavigation, planOwner]);
   const flowPopOpen = !!pop, flowPopId = pop?.id;
   const frameFocus = pointFrameList[shownPointFrame]?.focus;
   // 底部横条是进度指示：高亮项留在原位，切步时只有超出可视区才做最小滚动（09:33）。
@@ -1589,7 +1649,7 @@ function App() {
     const focus = focusCleared || overviewStart ? [] : linkFocus?.at === `${step}:${activePoint ?? ""}` ? linkFocus.ids : frameFocus;
     layer.set(teachingRun.current ? [] : flowEdgeIds(lesson, flowPopOpen ? flowPopId ?? null : undefined, cur, point, diagram, focus));
     layer.sync(api.getSceneElements() as never, api.getAppState() as never);
-  }, [api, lesson, flowPopOpen, flowPopId, step, activePoint, diagram, sceneTick, theme, frameFocus, linkFocus, focusCleared, overviewStart, teachingTick]);
+  }, [api, lesson, flowPopOpen, flowPopId, step, activePoint, diagram, sceneTick, theme, fontStyle, frameFocus, linkFocus, focusCleared, overviewStart, teachingTick]);
   useEffect(() => { breatheOn.current = flowPopOpen; breathePick.current = flowPopId ?? null; applyBreathe(); }, [applyBreathe, flowPopOpen, flowPopId]);
 
   // 高亮描边按主题取色；「调暗其他部分」已删除（2026-11-10）。
@@ -1652,8 +1712,13 @@ function App() {
         hydrateLayouts(next, data.layouts);
         const initialPosition = livePosition(lessonRef.current, next, { step: stepRef.current, point: activePointRef.current, diagram: diagramRef.current });
         // 首屏只准备当前图，其他图在浏览器空闲时逐张准备。
-        await prepareDiagramScenes(next, initialPosition.diagram);
+        const preparedStyle = fontStyleRef.current;
+        await prepareDiagramScenes(next, initialPosition.diagram, preparedStyle);
         if (!isFresh()) return { status: "stale" };
+        if (fontStyleRef.current !== preparedStyle) {
+          await prepareDiagramScenes(next, initialPosition.diagram, fontStyleRef.current);
+          if (!isFresh()) return { status: "stale" };
+        }
         // 别让同一会话的实时替换打断刚点的标签跳转；只保留最新请求。
         while (moduleJump.current && sessionId.current === data.sessionId) {
           const current = () => moduleJump.current?.gate ?? null;
@@ -1663,7 +1728,7 @@ function App() {
         }
         const previous = lessonRef.current;
         const position = livePosition(previous, next, { step: stepRef.current, point: activePointRef.current, diagram: diagramRef.current });
-        scenePending.current = !hasDiagramScene(next, position.diagram);
+        scenePending.current = !hasDiagramScene(next, position.diagram, fontStyleRef.current);
         // SSE 与云端更新共用：已有画面直接换内容，连标题或 current 改变也不重新取景。
         preserveCamera.current = !!previous && renderedLesson.current;
         const sameSession = sessionId.current === data.sessionId;
@@ -1769,7 +1834,7 @@ function App() {
     // 构建常量让 cloud 产物直接裁掉 EventSource 分支。
     if (CLOUD_MODE) {
       const live = { rev: "", checks: 0, applied: 0, lastApplyMs: 0 };
-      (window as unknown as { __dlLive: typeof live }).__dlLive = live;
+      window.__dlLive = live;
       const stop = startCloudPolling(async () => {
         const result = await applySession();
         return result.status === "applied" ? result.revision : undefined;
@@ -1801,7 +1866,7 @@ function App() {
         const run = () => {
           if (stopped) return;
           const id = remaining.shift();
-          if (id) void prepareDiagramScene(sceneLesson, id).finally(schedule);
+          if (id) void prepareDiagramScene(sceneLesson, id, fontStyle).finally(schedule);
         };
         if (window.requestIdleCallback) idle = window.requestIdleCallback(run, { timeout: 2000 });
         else run();
@@ -1809,7 +1874,7 @@ function App() {
     };
     schedule();
     return () => { stopped = true; clearTimeout(timer); if (idle && window.cancelIdleCallback) window.cancelIdleCallback(idle); };
-  }, [sceneLesson]);
+  }, [sceneLesson, fontStyle]);
 
   // 讲解跟着图走：目标步/子点的图示在另一张图时自动切过去（2026-11-10 第一批）。
   const pickPoint = useCallback((stepId: number, pointId: string | null, retainFrame = false, keepBox = false) => {
@@ -2054,7 +2119,7 @@ function App() {
     manualCamera.current = false; restoreCamera.current = null; switchingCamera.current = null; skipNextCamera.current = false;
     if (forceHighlight || titleOnly !== undefined) { overviewFitted.current = true; overviewShown.current = false; overviewPending.current = false; clickPan.current = null; }
     setLinkFocus((prev) => ({ ids, at, n: (prev?.n ?? 0) + 1,
-      ...(forceHighlight ? { forceHighlight: true, jumpId } : {}),
+      ...(forceHighlight ? { forceHighlight: true, ...(jumpId !== undefined ? { jumpId } : {}) } : {}),
       ...(titleOnly !== undefined ? { objectFocus: true } : {}), ...(titleOnly ? { titleId: ids[0] } : {}) }));
     // 链接改了焦点：浮层锚点让给链接对象，不再跟着先前点过的画布元素。
     setPop(p => p?.id ? { id: null, refs: [], sel: 0 } : !compact && forceHighlight ? p ?? { id: null, refs: [], sel: 0 } : p);
@@ -2084,7 +2149,7 @@ function App() {
   });
   // 测试钩子：取景不再有可见的选择框，e2e 通过它读写当前取景（与 __dlDiag 同类）。
   React.useEffect(() => {
-    (window as unknown as { __dlFrames?: unknown }).__dlFrames = {
+    window.__dlFrames = {
       index: shownPointFrame, count: pointFrameList.length,
       text: pointFrameList[shownPointFrame]?.text ?? null, label: pointFrameList[shownPointFrame]?.label ?? null,
       set: (index: number) => changeFrameRef.current(index),
@@ -2150,7 +2215,7 @@ function App() {
     return hitModuleChip(api.getSceneElements(), x, y, lessonIds);
   }, [api, lesson, lessonIds]);
   chipHitForPress.current = (x, y) => !!sceneModuleHit(x, y);
-  useEffect(() => { const w = window as unknown as { __dlPick?: Record<string, unknown> }; w.__dlPick = { ...(w.__dlPick || {}), sceneHit }; }, [sceneHit]);
+  useEffect(() => { const w = window; w.__dlPick = { ...(w.__dlPick || {}), sceneHit }; }, [sceneHit]);
   const jumpTo = useCallback((ref: NarrationRef, id: string) => {
     const sameDiagram = ref.diagram === diagramRef.current;
     if (sameDiagram) clickPan.current = [id];
@@ -2534,7 +2599,7 @@ function App() {
 
   const apiCallback = useCallback((value: ExcalidrawImperativeAPI) => {
     // 本地调试/验证用（只读场景）
-    (window as unknown as { __dlApi?: ExcalidrawImperativeAPI }).__dlApi = value;
+    window.__dlApi = value;
     setApi(value);
   }, []);
   const canvas = React.useMemo(() => <Excalidraw
@@ -2826,7 +2891,7 @@ function App() {
       const freezeKey = deckRef.current && !action && !link
         ? `${step}:${diagram}:${pop.id ?? ""}:${view.width}x${view.height}:${view.top}:${view.bottom}:${user ? `${user.width}x${user.height}` : ""}` : null;
       if (deckVisitPoint.current !== pointFrameKey) { deckVisitPoint.current = pointFrameKey; deckVisitRef.current++; deckVisitLesson.current = lesson; }
-      (window as unknown as { __dlDeckFocus: string[] }).__dlDeckFocus = focus;
+      window.__dlDeckFocus = focus;
       // 离开拖动时的步或图就清掉临时位置，回来也恢复自动定位。
       if (cardDragRef.current && cardDragRef.current.key !== `${step}:${diagram}`) cardDragRef.current = null;
       const dragKey = `${step}:${diagram}`, dragged = !compact && cardDragRef.current?.key === dragKey ? cardDragRef.current : null;
@@ -2863,7 +2928,7 @@ function App() {
         // 沿用的位置在镜头停稳后仍盖住当前子点的高亮（比如程序直接改了镜头）才重放；镜头动画途中高亮扫过卡片下面不算。离屏照常隐藏。
         const own = moving || pointSettling ? null : projectPopupFocus(elements, focus, state, wr);
         // 高亮本身很大或伸出视口时，重放也避不开它：保持不动（镜头已按卡片避让取景）。
-        (window as unknown as { __dlDeckOwn: unknown }).__dlDeckOwn = own && { x: own.x, y: own.y, width: own.width, height: own.height };
+        window.__dlDeckOwn = own && { x: own.x, y: own.y, width: own.width, height: own.height };
         const avoidable = !!own && own.x >= 0 && own.y >= 0 && own.x + own.width <= view.width && own.y + own.height <= view.height
           && own.width < view.width * 0.6 && own.height < view.height * 0.6;
         // 同一步内卡片在屏幕上不动（11-11 20:42，取代「被挡时挪开一次」）：当前子点高亮被盖住时只平移镜头，
@@ -2952,7 +3017,7 @@ function App() {
       }
       if (deckRef.current) fitDeckTail(body);
       // 测试钩子：本子点停稳后（取景/避让已决定）记一笔，e2e 等它再量镜头和指针。
-      if (freezeKey && !moving && !pointSettling) (window as unknown as { __dlDeckAim: unknown }).__dlDeckAim = { point: activePoint ?? null, moved: panned };
+      if (freezeKey && !moving && !pointSettling) window.__dlDeckAim = { point: activePoint ?? null, moved: panned };
       const restored = restoredTopRef.current;
       restoredTopRef.current = null;
       // 段内偏移在卡片定好宽高、正文重排之后再换算成 scrollTop（连续滑动时前面段落的高度会随宽度变）。
@@ -3383,7 +3448,7 @@ function App() {
           {!hideChrome && !compact && STREAM_MODE && pageContentForHost(window.location.hostname).kind !== "static" && <div {...touchPanel} className="dl-status-slot"><StreamStatusBadge status={streamStatus} hasLesson={hasLesson} onRetry={() => streamViewer.current?.retry()} /></div>}
           {!hideChrome && !compact && <div {...touchPanel} className="dl-corner" role="group" aria-label={t("canvasSettings")}>
             {overviewStart && hasLesson && <button type="button" className="dl-corner-btn dl-overview-toc" onClick={toggleToc} aria-expanded={drawerOpen} aria-controls="dl-toc-panel" aria-label={t("contents")} title={t("contents")}>{t("contents")}</button>}
-            <SettingsMenu theme={theme} onToggleTheme={toggleTheme} onOpenSearch={hasLesson ? openSearch : undefined} onCopyLink={hasLesson && !viewParams.embed ? handleCopyPositionLink : undefined} />
+            <SettingsMenu theme={theme} onToggleTheme={toggleTheme} fontStyle={fontStyle} onChangeFontStyle={changeFontStyle} onOpenSearch={hasLesson ? target => { if (teachingRun.current) teaching.current?.cancel("navigation"); openSearch(target); } : undefined} onCopyLink={hasLesson && !viewParams.embed ? handleCopyPositionLink : undefined} />
           </div>}
           {multi && (
             <DiagramTabs ref={diagramTabsRef} diagrams={diagrams} diagram={diagram} narrow={narrow} onSelect={manualDiagram} />
@@ -3432,19 +3497,42 @@ function App() {
                   )}
                   <button type="button" className="dl-toc-collapse" onClick={toggleToc} title={t("closeContents")} aria-label={t("closeContents")}>—</button>
                 </div>
-                <div className="dl-toc-controls controls">
-                  {compact && <div className="dl-toc-language" role="group" aria-labelledby="dl-toc-language-label">
-                    <span id="dl-toc-language-label">{t("language")}</span>
-                    <div className="dl-seg dl-locale-seg" role="radiogroup" aria-labelledby="dl-toc-language-label">
-                      <button type="button" role="radio" aria-checked={locale === "zh"} className="dl-seg-btn"
-                        aria-label={translate("zh", "languageChinese")} onClick={() => setLocale("zh")}>{translate("zh", "languageChinese")}</button>
-                      <button type="button" role="radio" aria-checked={locale === "en"} className="dl-seg-btn"
-                        aria-label={translate("en", "languageEnglish")} onClick={() => setLocale("en")}>{translate("en", "languageEnglish")}</button>
-                    </div>
-                  </div>}
-                  <span className="dl-toc-controls-gap" aria-hidden />
-                  {hasLesson && <button type="button" className="dl-toc-search-btn" onClick={() => openSearch(tocFabRef.current)} aria-label={t("searchExplanation")}>{t("searchExplanation")}</button>}
-                  <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                <div className={`dl-toc-controls controls${compact ? " dl-toc-controls-compact" : ""}`}>
+                  {compact ? (
+                    <>
+                      <div className="dl-toc-controls-row">
+                        <div className="dl-toc-language" role="group" aria-labelledby="dl-toc-language-label">
+                          <span id="dl-toc-language-label">{t("language")}</span>
+                          <div className="dl-seg dl-locale-seg" role="radiogroup" aria-labelledby="dl-toc-language-label">
+                            <button type="button" role="radio" aria-checked={locale === "zh"} className="dl-seg-btn"
+                              aria-label={translate("zh", "languageChinese")} onClick={() => setLocale("zh")}>{translate("zh", "languageChinese")}</button>
+                            <button type="button" role="radio" aria-checked={locale === "en"} className="dl-seg-btn"
+                              aria-label={translate("en", "languageEnglish")} onClick={() => setLocale("en")}>{translate("en", "languageEnglish")}</button>
+                          </div>
+                        </div>
+                        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                      </div>
+                      <div className="dl-toc-controls-row">
+                        <div className="dl-toc-font" role="group" aria-labelledby="dl-toc-font-label">
+                          <span id="dl-toc-font-label">{t("fontStyle")}</span>
+                          <div className="dl-seg dl-text-seg" role="radiogroup" aria-labelledby="dl-toc-font-label"
+                            onKeyDown={event => handleFontRadioKey(event, fontStyle, changeFontStyle, true)}>
+                            <button type="button" role="radio" aria-checked={fontStyle === "hand"} className="dl-seg-btn"
+                              onClick={() => changeFontStyle("hand")}>{t("fontHandDrawn")}</button>
+                            <button type="button" role="radio" aria-checked={fontStyle === "normal"} className="dl-seg-btn"
+                              onClick={() => changeFontStyle("normal")}>{t("fontNormal")}</button>
+                          </div>
+                        </div>
+                        {hasLesson && <button type="button" className="dl-toc-search-btn" onClick={() => openSearch(tocFabRef.current)} aria-label={t("searchExplanation")}>{t("searchExplanation")}</button>}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="dl-toc-controls-gap" aria-hidden />
+                      {hasLesson && <button type="button" className="dl-toc-search-btn" onClick={() => openSearch(tocFabRef.current)} aria-label={t("searchExplanation")}>{t("searchExplanation")}</button>}
+                      <ThemeToggle theme={theme} onToggle={toggleTheme} />
+                    </>
+                  )}
                 </div>
                 {hasLesson && (
                   <div className="progress" aria-hidden>

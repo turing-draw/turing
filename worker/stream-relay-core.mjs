@@ -2,12 +2,18 @@ import { STREAM_MAX_BYTES, encodeStreamEvent, parseStreamPublish, readStreamBody
   streamError, streamIdOK, streamObject } from './stream-protocol.mjs';
 import { COURSE_CACHE_FORMAT, verifyCourseCacheRecord } from '../src/lib/course-cache-schema.mjs';
 import { mergeCourseSessionPatch } from '../src/lib/course-stream-state.mjs';
+import { ACTION_TTL_MS, STREAM_PUBLISH_ROUTES } from '../shared/constants.ts';
 
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 export const streamJSON = (body, status = 200, extra = {}) => Response.json(body, { status, headers: { ...headers, ...extra } });
-const replyError = error => streamJSON({ ok: false, error: error.code ?? 'relay-unavailable' }, error.status ?? 503,
-  error.status === 429 ? { 'retry-after': '2' } : {});
-const defaults = { leaseMs: 30_000, actionTtlMs: 30_000, connectionMs: 300_000, heartbeatMs: 15_000,
+const replyError = (error, streamId = '') => {
+  if (!error?.code) {
+    console.error(JSON.stringify({ event: 'stream-relay-unexpected-error', streamId, errorName: error?.name ?? 'Error' }));
+  }
+  return streamJSON({ ok: false, error: error?.code ?? 'relay-unavailable' }, error?.status ?? 503,
+    error?.status === 429 ? { 'retry-after': '2' } : {});
+};
+const defaults = { leaseMs: 30_000, actionTtlMs: ACTION_TTL_MS, connectionMs: 300_000, heartbeatMs: 15_000,
   maxViewers: 16, maxPublishers: 2, queueBytes: 2 * STREAM_MAX_BYTES + 8192, maxActions: 256,
   requestBurst: 80, requestsPerSecond: 20, byteBurst: 4 * STREAM_MAX_BYTES, bytesPerSecond: 2 * STREAM_MAX_BYTES };
 
@@ -200,14 +206,17 @@ export class StreamRelayCore {
     if (message.kind === 'snapshot') { this.sessionId = message.session.sessionId; lease.needsSnapshot = false; }
     const saved = retained ? this.persist(retained.base === this.retained || message.kind === 'snapshot' ? retained.record : null) : null;
     this.seq++;
+    const acceptedSeq = this.seq;
+    const acceptedRevision = this.courseRevision;
+    const acceptedLeaseExpiresAt = lease.expiresAt;
     const { publisherId: _publisherId, baseRevision, epoch: _epoch, schemaVersion: _schemaVersion, ...payload } = message;
     const event = this.envelope(message.kind, { ...payload, ...(message.kind === 'patch' ? { baseRevision } : {}) });
-    if (message.kind === 'action') this.actions.set(message.action.eventId, { fingerprint: JSON.stringify(message.action), seq: this.seq });
+    if (message.kind === 'action') this.actions.set(message.action.eventId, { fingerprint: JSON.stringify(message.action), seq: acceptedSeq });
     this.broadcast(event);
     // Durable before the publisher is told it was accepted. A storage failure never rejects the live update.
     if (saved) await saved;
-    return streamJSON({ ok: true, accepted: true, epoch: this.epoch, seq: this.seq, courseRevision: this.courseRevision,
-      leaseExpiresAt: lease.expiresAt }, 202);
+    return streamJSON({ ok: true, accepted: true, epoch: this.epoch, seq: acceptedSeq, courseRevision: acceptedRevision,
+      leaseExpiresAt: acceptedLeaseExpiresAt }, 202);
   }
   async handle(request, grant) {
     try {
@@ -216,7 +225,7 @@ export class StreamRelayCore {
       const prefix = `/api/streams/${grant.streamId}/`;
       if (!path.startsWith(prefix)) throw streamError(404, 'not-found');
       const route = path.slice(prefix.length);
-      const publisher = ['publish', 'publisher-events', 'lease'].includes(route);
+      const publisher = STREAM_PUBLISH_ROUTES.has(route);
       if (!(publisher ? grant.publish : grant.read)) throw streamError(403, 'forbidden');
       if (request.method === 'GET' && (route === 'events' || route === 'publisher-events')) return this.connect(publisher ? 'publisher' : 'viewer', grant, request.signal);
       if (request.method === 'POST' && route === 'snapshot-request') {
@@ -236,7 +245,7 @@ export class StreamRelayCore {
         return streamJSON({ ok: true, epoch: this.epoch, courseRevision: this.courseRevision, needsSnapshot: lease.needsSnapshot, leaseExpiresAt: lease.expiresAt });
       }
       throw streamError(405, 'method-not-allowed');
-    } catch (error) { return replyError(error); }
+    } catch (error) { return replyError(error, grant?.streamId ?? ''); }
   }
   dispose() { this.disposed = true; if (this.snapshotTimer !== null) this.clearTimer(this.snapshotTimer); this.snapshotTimer = null; for (const connection of this.connections) this.close(connection); }
 }

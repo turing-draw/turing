@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { validateLesson, applyOps } from "../src/lib/lesson.mjs";
 process.env.LLM_PROVIDER = "mock";
 const { chat, extractJson } = await import("../server/index.mjs");
@@ -83,7 +84,7 @@ const { tmpdir } = await import("node:os");
 const { pathToFileURL } = await import("node:url");
 const temp = await mkdtemp(`${tmpdir()}/draw-learn-core-`);
 const bundle = await rolldown({
-  input: new URL("../src/lib/toSkeleton.ts", import.meta.url).pathname,
+  input: fileURLToPath(new URL("../src/lib/toSkeleton.ts", import.meta.url)),
   platform: "browser",
   onwarn(warning, warn) {
     if (warning.code !== "MODULE_LEVEL_DIRECTIVE") warn(warning);

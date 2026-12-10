@@ -31,7 +31,6 @@ export function avoidOverlaps<T extends ExcalidrawElement>(input: readonly T[], 
     const x1 = g.x + g.width, y1 = g.y + g.height;
     return { id: g.id, r: { x0: g.x, y0: g.y, x1, y1 } as R, segs: [[{ x: g.x, y: g.y }, { x: x1, y: g.y }], [{ x: x1, y: g.y }, { x: x1, y: y1 }], [{ x: x1, y: y1 }, { x: g.x, y: y1 }], [{ x: g.x, y: y1 }, { x: g.x, y: g.y }]] as [Pt, Pt][] };
   });
-  const titleOwner = new Map([...groupTitleIds].map(([group, title]) => [title, group]));
 
   // 可移动块：连线标签+源码名一起动；模块标签底块+文字一起动；组标题连同挂在它后面的模块标签一起横移。
   const blocks: Block[] = [];

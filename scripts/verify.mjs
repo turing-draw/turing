@@ -22,23 +22,49 @@ const unitConc = Number(process.env.UNIT_CONC || 4);
 if (!Number.isInteger(unitConc) || unitConc < 1) throw new Error('UNIT_CONC 必须是正整数');
 const results = [];
 const listening = port => new Promise(res => { const s = net.connect(port, '127.0.0.1', () => { s.end(); res(true); }); s.on('error', () => res(false)); });
-const exec = (cmd, args, env) => new Promise(resolve => {
+const exec = (cmd, args, env, timeoutMs = 0) => new Promise(resolve => {
   // Regular files prevent detached descendants holding inherited pipe handles open after timeout.
   const dir = mkdtempSync(join(tmpdir(), 'turing-verify-'));
   const stdout = join(dir, 'stdout'), stderr = join(dir, 'stderr');
   const outFd = openSync(stdout, 'w'), errFd = openSync(stderr, 'w');
-  const child = spawn(cmd, args, { stdio: ['ignore', outFd, errFd], env: { ...process.env, TURING_CLOUD_SYNC: '0', ...env } });
+  const child = spawn(cmd, args, {
+    stdio: ['ignore', outFd, errFd],
+    env: { ...process.env, TURING_CLOUD_SYNC: '0', ...env },
+    detached: timeoutMs > 0,
+  });
   // spawn 失败时 Node 会先发 error 再发 close：只收尾一次。
-  let finished = false;
-  const done = status => { if (finished) return; finished = true; closeSync(outFd); closeSync(errFd);
-    const r = { status, stdout: readFileSync(stdout, 'utf8'), stderr: readFileSync(stderr, 'utf8') };
-    rmSync(dir, { recursive: true, force: true }); resolve(r); };
+  let finished = false, timedOut = false, timer, killTimer;
+  const clearTimers = () => { clearTimeout(timer); clearTimeout(killTimer); };
+  if (timeoutMs > 0) {
+    timer = setTimeout(() => {
+      timedOut = true;
+      try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already exited */ }
+      killTimer = setTimeout(() => {
+        try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already exited */ }
+      }, 2_000);
+      killTimer.unref?.();
+    }, timeoutMs);
+    timer.unref?.();
+  }
+  const done = status => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    // Keep the unref'd SIGKILL sweep armed after timeout so detached group members
+    // still get cleaned up even if the group leader exits immediately on SIGTERM.
+    if (!timedOut) clearTimeout(killTimer);
+    closeSync(outFd); closeSync(errFd);
+    const outText = readFileSync(stdout, 'utf8');
+    const errText = readFileSync(stderr, 'utf8') + (timedOut ? `\n[verify] timed out after ${timeoutMs}ms\n` : '');
+    rmSync(dir, { recursive: true, force: true });
+    resolve({ status: timedOut ? 124 : status, stdout: outText, stderr: errText });
+  };
   child.on('error', () => done(127)); child.on('close', code => done(code));
 });
 const run = async (name, cmd, args, env = {}) => {
   const t = Date.now();
   const bounded = /^test-.*\.mjs$/.test(name);
-  const r = await exec(bounded ? 'timeout' : cmd, bounded ? ['--kill-after=2s', '60s', cmd, ...args] : args, env);
+  const r = await exec(cmd, args, env, bounded ? 60_000 : 0);
   // Preserve full subprocess output: the console's last 25 lines can otherwise
   // discard the first e2e failure and its stack when several specs fail.
   if (process.env.VERIFY_LOG_DIR) {
@@ -56,6 +82,7 @@ const run = async (name, cmd, args, env = {}) => {
 if (part !== 'e2e') {
   if (!await run('lint', 'pnpm', ['run', 'lint'])) process.exit(1);
   await run('tsc', 'pnpm', ['exec', 'tsc', '-b']);
+  await run('deploy-target', 'node', ['scripts/check-deploy-target.mjs', 'production']);
   // lint already ran test-ui-i18n.mjs, including its scanner self-tests.
   const all = readdirSync('scripts').filter(f => /^test-.*\.mjs$/.test(f) && f !== 'test-ui-i18n.mjs').sort();
   // 量耗时的测试、以及有 6s 动画完成期限的教学浏览器验收单独串行跑。
@@ -70,7 +97,8 @@ if (part !== 'e2e') {
   await Promise.all(Array.from({ length: Math.min(unitConc, jobs.length) }, async () => {
     for (let job; (job = jobs[next++]);) for (const f of job) await run(f, 'node', [`scripts/${f}`]);
   }));
-  await run('build', 'pnpm', ['run', 'build']);
+  // tsc -b already ran above; invoke vite build directly to avoid redundant type-checking.
+  await run('build', 'pnpm', ['exec', 'vite', 'build']);
   const preview = await startPreview('dist');
   try { await run('elk 生产构建', 'node', ['scripts/verify-elk.mjs'], { URL: preview.base, FIXTURE: 'scripts/fixtures/e2e-lesson.json' }); }
   finally { preview.stop(); }
@@ -80,7 +108,7 @@ if (part !== 'e2e') {
   else console.log(`SKIP elk dev（${devPort ? ':' + devPort + ' 没在跑' : 'worktree 里不测主检出的 dev'}）`);
 }
 if (part !== 'unit') {
-  await run('build:cloud', 'pnpm', ['run', 'build:cloud']);
+  if (process.env.VERIFY_SKIP_CLOUD_BUILD !== '1') await run('build:cloud', 'pnpm', ['run', 'build:cloud']);
   await run('e2e 快档', 'node', ['scripts/e2e/run.mjs'], { DIST: 'dist', TIER: 'fast' });
 }
 if (process.env.VERIFY_FULL === '1') {

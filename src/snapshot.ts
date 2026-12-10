@@ -10,7 +10,13 @@ window.renderLessonPng = async (input) => {
   const lesson = validateLesson(input) as Lesson;
   await prepareLayout(lesson);
   const elements = toSkeleton(lesson);
-  const blob = await exportToBlob({ elements, appState: { exportBackground: true, viewBackgroundColor: "#ffffff", exportScale: 2 } as any, files: null, mimeType: "image/png", exportPadding: 32 });
+  const blob = await exportToBlob({
+    elements,
+    appState: { exportBackground: true, viewBackgroundColor: "#ffffff", exportScale: 2 },
+    files: null,
+    mimeType: "image/png",
+    exportPadding: 32,
+  });
   return await new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = bad; r.readAsDataURL(blob); });
 };
 window.snapshotReady = true;

@@ -1,10 +1,15 @@
 // content-zh marks author/API diagnostics and unchanged content matching, outside product UI.
 import { validateLesson, checkDiagrams, elementDiagrams } from './lesson.mjs';
 import { checkSourceFields } from './sourceLinks.mjs';
+import { isForbiddenJsonKey } from '../../shared/constants.ts';
 
 export const COURSE_CACHE_FORMAT = 1;
 export const MAX_COURSE_BYTES = 4 * 1024 * 1024;
 const encoder = new TextEncoder();
+const validatedSessions = new WeakSet();
+const validatedLessons = new WeakSet();
+const lessonRevisions = new WeakMap();
+export const isValidatedCourseSession = value => typeof value === 'object' && value !== null && validatedSessions.has(value);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const courseError = (code, message) => Object.assign(new Error(message), { code });
 const fail = (code, message) => { throw courseError(code, message); };
@@ -25,8 +30,6 @@ export const courseCacheKey = scope => JSON.stringify([normalizeCourseScope(scop
 
 // No credentials or arbitrary executable/prototype-bearing objects enter the cache.
 // This deliberately checks keys, not prose: a course can legitimately discuss tokens.
-const forbidden = new Set(['__proto__', 'prototype', 'constructor']);
-const secrets = /^(?:password|passwd|token|authtoken|bearertoken|accesstoken|refreshtoken|idtoken|sessiontoken|accountsecret|authorization|cookie|cookies|privatekey|clientsecret|apikey|secret|credentials?)$/i;
 function inspect(value, depth = 0) {
   if (depth > 64) fail('invalid-course', 'Course JSON is too deeply nested');
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
@@ -34,7 +37,7 @@ function inspect(value, depth = 0) {
   if (!object(value) && !Array.isArray(value)) fail('invalid-course', 'Course must contain only JSON values');
   if (object(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) fail('invalid-course', 'Course must contain only plain JSON objects');
   for (const key of Object.keys(value)) {
-    if (forbidden.has(key) || secrets.test(key.replace(/[-_]/g, ''))) fail('unsafe-course-field', 'Course contains a forbidden field');
+    if (isForbiddenJsonKey(key)) fail('unsafe-course-field', 'Course contains a forbidden field');
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !('value' in descriptor)) fail('invalid-course', 'Course accessors are not allowed');
     inspect(descriptor.value, depth + 1);
@@ -140,6 +143,7 @@ function checkCourseFlows(lesson) {
 
 /** The persisted projection is content, not an HTTP response, layout cache or login state. */
 export function validateCourseSession(input) {
+  if (isValidatedCourseSession(input)) return input;
   const value = cloneCourseJson(input);
   fields(value, sessionFields, 'session');
   const sessionId = courseString(value.sessionId, 'sessionId');
@@ -152,10 +156,30 @@ export function validateCourseSession(input) {
   if (title !== lesson.title) fail('invalid-course', 'Session title must match lesson.title');
   const result = { sessionId, title, lesson };
   // Recheck after normalization and cap normalized output as well as input.
-  return freezeCourse(cloneCourseJson(result));
+  const frozen = freezeCourse(cloneCourseJson(result));
+  validatedSessions.add(frozen);
+  validatedLessons.add(frozen.lesson);
+  return frozen;
 }
 
 export function prepareCourseCacheRecord(input, expectedScope) {
+  if (object(input) && [Object.prototype, null].includes(Object.getPrototypeOf(input))) {
+    const sessionDesc = Object.getOwnPropertyDescriptor(input, 'session');
+    if (sessionDesc && 'value' in sessionDesc && isValidatedCourseSession(sessionDesc.value)) {
+      fields(input, ['format', 'scope', 'courseRevision', 'session'], 'cache record');
+      const formatDesc = Object.getOwnPropertyDescriptor(input, 'format');
+      const scopeDesc = Object.getOwnPropertyDescriptor(input, 'scope');
+      const revDesc = Object.getOwnPropertyDescriptor(input, 'courseRevision');
+      if (!formatDesc || !('value' in formatDesc) || !scopeDesc || !('value' in scopeDesc) || !revDesc || !('value' in revDesc)) {
+        fail('invalid-course', 'Course accessors are not allowed');
+      }
+      if (formatDesc.value !== COURSE_CACHE_FORMAT) fail('cache-format', 'Unsupported course cache format');
+      const scope = normalizeCourseScope(cloneCourseJson(scopeDesc.value));
+      if (expectedScope && !sameCourseScope(scope, normalizeCourseScope(expectedScope))) fail('scope-mismatch', 'Cached course belongs to another scope');
+      const courseRevision = courseString(revDesc.value, 'courseRevision');
+      return freezeCourse({ format: COURSE_CACHE_FORMAT, scope, courseRevision, session: sessionDesc.value });
+    }
+  }
   const value = cloneCourseJson(input);
   fields(value, ['format', 'scope', 'courseRevision', 'session'], 'cache record');
   if (value.format !== COURSE_CACHE_FORMAT) fail('cache-format', 'Unsupported course cache format');
@@ -167,11 +191,15 @@ export function prepareCourseCacheRecord(input, expectedScope) {
 
 /** Must match server/teaching-revision.mjs exactly, including JSON property order. */
 export async function courseContentRevision(lesson) {
-  const normalized = validateLesson(lesson);
+  const isValidated = typeof lesson === 'object' && lesson !== null && validatedLessons.has(lesson);
+  if (isValidated && lessonRevisions.has(lesson)) return lessonRevisions.get(lesson);
+  const normalized = isValidated ? lesson : validateLesson(lesson);
   const bytes = encoder.encode(JSON.stringify(normalized));
   if (!globalThis.crypto?.subtle) fail('hash-unavailable', 'Content verification requires Web Crypto');
   const hash = await globalThis.crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (isValidated) lessonRevisions.set(lesson, digest);
+  return digest;
 }
 
 export async function verifyCourseCacheRecord(input, expectedScope) {

@@ -3,7 +3,7 @@ import { explanationHtml, htmlMessage, htmlSrcDoc, HTML_MESSAGE } from '../lib/h
 import { useT } from '../lib/i18n.tsx';
 
 interface Props {
-  html?: string;
+  html?: string | undefined;
   theme: 'light' | 'dark';
   title: string;
   children: ReactNode;
@@ -47,9 +47,9 @@ function HtmlFrame({ html, theme, title, children, onNode, onTerm, onPointer }: 
       const el = frame.current, data = htmlMessage(event, el?.contentWindow);
       if (!el || !data) return;
       if (data.type === 'ready') sync();
-      else if (data.type === 'height') setHeight(data.height!);
-      else if (data.type === 'node') callbacks.current.onNode(data.id!);
-      else if (data.type === 'term') callbacks.current.onTerm(data.id!, el);
+      else if (data.type === 'height') setHeight(data.height);
+      else if (data.type === 'node') callbacks.current.onNode(data.id);
+      else if (data.type === 'term') callbacks.current.onTerm(data.id, el);
       else if (data.type === 'pointer') callbacks.current.onPointer();
       else if (data.type === 'navigated') { console.warn('[html-explanation] HTML navigated its frame; using Markdown.'); setNavigated(true); }
       else if (data.type === 'key') {

@@ -8,6 +8,8 @@ import type { Lesson, LessonNode, LessonEdge, SourceRef } from './types';
 import { fixRoutes, type FixStats } from './routeFix.ts';
 import { diagramLesson, lessonDiagrams } from './lesson.mjs';
 import { canvasLesson } from './noteRole.ts';
+import { WRAP_W, textW, wrapLabel } from '../../shared/text-metrics.ts';
+export { WRAP_W, textW, wrapLabel };
 
 type Pt = { x: number; y: number };
 type Box = { x: number; y: number; width: number; height: number };
@@ -20,35 +22,6 @@ export type GroupLayout = {
   route?: FixStats;
 };
 
-const charW = (ch: string, size: number) => (ch.charCodeAt(0) > 255 ? size : size * 0.6);
-export const textW = (text: string, size = 16) =>
-  Math.max(0, ...text.split('\n').map(line => Array.from(line).reduce((w, ch) => w + charW(ch, size), 0)));
-
-// 仅显示层软换行：不改数据；优先在空格/标点/中文字之间断，避免把英文单词拦腰截断
-const BREAK_AFTER = new Set([' ', '，', '。', '、', '；', '：', ',', ';', ':', '/', '.', '_', '）', ')', '→', '-', '=']);
-export const WRAP_W = 360;
-export function wrapLabel(text: string, maxW = WRAP_W, size = 20) {
-  const out: string[] = [];
-  for (const raw of text.split('\n')) {
-    let line = Array.from(raw);
-    while (line.length) {
-      let w = 0, i = 0, lastBreak = -1;
-      for (; i < line.length; i++) {
-        const cw = charW(line[i], size);
-        if (w + cw > maxW && i > 0) break;
-        w += cw;
-        const cjk = line[i].charCodeAt(0) > 255, nextCjk = (line[i + 1] || '').charCodeAt(0) > 255;
-        if (BREAK_AFTER.has(line[i]) || cjk || nextCjk) lastBreak = i;
-      }
-      if (i >= line.length) { out.push(line.join('')); break; }
-      const cut = lastBreak >= Math.floor(i * 0.4) ? lastBreak + 1 : i;
-      out.push(line.slice(0, cut).join('').replace(/\s+$/, ''));
-      line = line.slice(cut);
-      while (line[0] === ' ') line = line.slice(1);
-    }
-  }
-  return out.join('\n');
-}
 // 与 Excalidraw 容器文字自动撑高的实际尺寸对齐（菱形/椭圆内切区更小）
 export const CODE_SIZE = 18;
 export const CODE_GAP = 5;
@@ -87,7 +60,51 @@ export const groupStyle = (h: number) => ({
   tsize: h >= 3 ? 18 : h === 2 ? 16 : 15,
 });
 
-let elk: any = null;
+interface ElkPort {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  layoutOptions?: Record<string, string>;
+}
+interface ElkOrderEdge {
+  id: string;
+  sources: string[];
+  targets: string[];
+}
+interface ElkEdgeSection {
+  startPoint: Pt;
+  endPoint: Pt;
+  bendPoints?: Pt[];
+}
+interface ElkLayoutEdge {
+  id: string;
+  sources?: string[];
+  targets?: string[];
+  sections?: ElkEdgeSection[];
+  labels?: Box[];
+}
+interface ElkLayoutNode {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+interface ElkGraphResult {
+  id: string;
+  width: number;
+  height: number;
+  children?: ElkLayoutNode[];
+  edges?: ElkLayoutEdge[];
+}
+interface ElkRunner {
+  layout(graph: unknown): Promise<ElkGraphResult>;
+}
+type ElkConstructor = new (options?: { workerFactory?: () => Worker }) => ElkRunner;
+
+let elk: ElkRunner | null = null;
 /**
  * 回程边（edge.back === true，例如结果交回、缓存失效通知）不决定上下顺序：
  * 交给 ELK 前把它两端对调，算完再把折线反过来，箭头仍从 from 指向 to。
@@ -121,11 +138,11 @@ async function initElk() {
       const [{ default: ElkApi }, { default: ElkWorker }] = await Promise.all([
         import('elkjs/lib/elk-api.js'), import('elkjs/lib/elk-worker.min.js?worker'),
       ]);
-      elk = new (ElkApi as any)({ workerFactory: () => new ElkWorker() });
+      elk = new (ElkApi as unknown as ElkConstructor)({ workerFactory: () => new ElkWorker() });
     } else {
       // Node（后端预计算 / 测试）：同进程实现。
       const { default: ELK } = await import('elkjs/lib/elk.bundled.js');
-      elk = new (ELK as any)();
+      elk = new (ELK as unknown as ElkConstructor)();
     }
   }
 }
@@ -228,7 +245,8 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
     for (const a of chain(e.from).slice(1)) { if (a === c) break; (edgesAt[a] ||= []).push({ id: segmentId(e.id, a), e, s: proj(e.from, a), t: outId(e.id), kind: 'out' }); }
     for (const a of chain(e.to).slice(1)) { if (a === c) break; (edgesAt[a] ||= []).push({ id: segmentId(e.id, a), e, s: inId(e.id), t: proj(e.to, a), kind: 'in' }); }
   }
-  const local: Record<string, any> = Object.create(null);
+  interface LocalLayout { out: ElkGraphResult; pad: number; titleH: number; tsize: number; h: number }
+  const local: Record<string, LocalLayout> = Object.create(null);
   const style: Record<string, { depth: number; pad: number; titleH: number; tsize: number }> = Object.create(null);
   // 根层纵向（rootDirection: 'down'）：顶层组按 band 分行，band 小的在上；同 band 同一行。
   // 默认 band = 顶层组按最早步骤排序后的序号（即每个顶层组一行，越晚推的越靠下）。
@@ -250,14 +268,14 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
       }
       return false;
     };
-    const edges: any[] = [];
+    const edges: ElkOrderEdge[] = [];
     for (let i = 1; i < layers.length; i++) for (const a of layers[i - 1]) for (const b of layers[i]) {
       // 不为排列顺序反转已有的真实依赖，也不引入环。
       if (reachable(a, b) || reachable(b, a)) continue;
       add(a, b);
       edges.push({ id: `${internal}order:${edges.length}`, sources: [a], targets: [b] });
     }
-    return { nodes: [], edges };
+    return { nodes: [] as never[], edges };
   };
   const bandGraph = (reverse = false) => {
     const bands = [...new Set(Object.values(bandOf))].sort((a, b) => a - b);
@@ -267,10 +285,11 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
   };
   const rightOrderGraph = () => orderGraph(kids[ROOT].filter(id => id !== looseGroup && gById.has(id)).map(id => [id]));
   const portOwners: Record<string, string> = Object.create(null);
-  const shiftEdgeEnds = (out: any, offsets: Map<string, number>) => {
+  const shiftEdgeEnds = (out: ElkGraphResult, offsets: Map<string, number>) => {
     for (const edge of out.edges || []) {
       const source = edge.sources?.[0], target = edge.targets?.[0];
-      const start = offsets.get(portOwners[source] ?? source) || 0, end = offsets.get(portOwners[target] ?? target) || 0;
+      const start = (source ? offsets.get(portOwners[source] ?? source) : 0) || 0;
+      const end = (target ? offsets.get(portOwners[target] ?? target) : 0) || 0;
       if (!start && !end) continue;
       for (const section of edge.sections || []) {
         const bends = section.bendPoints || [];
@@ -281,14 +300,14 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
     }
   };
   // 混排且图方向横向时，先保留 ELK 的横向依赖，再把顶层组分到不同的纵向 band。
-  const separateRootBands = (out: any) => {
-    const byId = new Map<string, any>((out.children || []).map((ch: any) => [ch.id, ch]));
-    const fixed = rootNodes.map(id => byId.get(id)).filter(Boolean);
+  const separateRootBands = (out: ElkGraphResult) => {
+    const byId = new Map<string, ElkLayoutNode>((out.children || []).map(ch => [ch.id, ch]));
+    const fixed = rootNodes.map(id => byId.get(id)).filter((ch): ch is ElkLayoutNode => !!ch);
     const offsets = new Map<string, number>();
     const bands = [...new Set(Object.values(bandOf))].sort((a, b) => a - b);
     let bottom = -Infinity;
     for (const band of bands) {
-      const row = Object.keys(bandOf).filter(id => bandOf[id] === band).map(id => byId.get(id)).filter(Boolean);
+      const row = Object.keys(bandOf).filter(id => bandOf[id] === band).map(id => byId.get(id)).filter((ch): ch is ElkLayoutNode => !!ch);
       if (!row.length) continue;
       let dy = Math.max(0, bottom - Math.min(...row.map(ch => ch.y)));
       // 移动组时不能盖住没有父组的节点。
@@ -308,17 +327,17 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
     shiftEdgeEnds(out, offsets);
     out.height = Math.max(out.height, ...[...byId.values()].map(ch => ch.y + ch.height));
   };
-  async function run(c: string, dir: string) {
+  async function run(c: string, dir: string): Promise<LocalLayout> {
     const bg = c === ROOT && rootDown && (dir === 'DOWN' || dir === 'UP') ? bandGraph(dir === 'UP')
-      : c === ROOT && !rootDown ? rightOrderGraph() : { nodes: [], edges: [] };
+      : c === ROOT && !rootDown ? rightOrderGraph() : { nodes: [] as never[], edges: [] as ElkOrderEdge[] };
     // 子组已排好：跨组边在子组里连到边界哑节点。给子组块在对应边框上开固定端口，
     // 上层布线直接从端口出发，不再沿组边框绕到哑节点所在的一侧（进出组反复拐弯的来源）。
-    const ports: Record<string, any[]> = Object.create(null);
+    const ports: Record<string, ElkPort[]> = Object.create(null);
     const portAt: Record<string, string> = Object.create(null);
     if (usePorts) for (const { id, e, s, t } of edgesAt[c] || []) {
       for (const [end, blk] of [['s', s], ['t', t]] as const) {
         if (!gById.has(blk) || !local[blk] || blk === looseGroup) continue;
-        const inner = local[blk].out.edges?.find((x: any) => x.id === segmentId(e.id, blk))?.sections?.[0];
+        const inner = local[blk].out.edges?.find(x => x.id === segmentId(e.id, blk))?.sections?.[0];
         if (!inner) continue;
         const q = end === 's' ? inner.endPoint : inner.startPoint;
         const W = size[blk].width, H = size[blk].height;
@@ -370,16 +389,19 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
         })),
         ...bg.nodes,
       ],
-      edges: (edgesAt[c] || []).map(({ id, e, s, t, kind }) => ({
-        id, sources: [portAt[`${id}|s`] ?? s], targets: [portAt[`${id}|t`] ?? t],
-        labels: kind === 'lca' && edgeLabelSize(e, lesson.__showCodeNames) ? [{ text: e.label || sourceLabel(e.refs), ...edgeLabelSize(e, lesson.__showCodeNames)! }] : [],
-      })).concat(bg.edges),
+      edges: [
+        ...(edgesAt[c] || []).map(({ id, e, s, t, kind }) => ({
+          id, sources: [portAt[`${id}|s`] ?? s], targets: [portAt[`${id}|t`] ?? t],
+          labels: kind === 'lca' && edgeLabelSize(e, lesson.__showCodeNames) ? [{ text: e.label || sourceLabel(e.refs), ...edgeLabelSize(e, lesson.__showCodeNames)! }] : [],
+        })),
+        ...bg.edges,
+      ],
     };
     // 把排在末尾、没有任何依赖的孩子放到连通部分右侧。
     // 它们不会拉高连通部分的首层，也不会改变有依赖节点的层次或同层顺序。
     const trailing: string[] = [];
     if (dir === 'DOWN' && graph.edges.length) {
-      const attached = new Set([...(edgesAt[c] || []).flatMap(x => [x.s, x.t]), ...bg.edges.flatMap((e: any) => [...e.sources, ...e.targets])]);
+      const attached = new Set([...(edgesAt[c] || []).flatMap(x => [x.s, x.t]), ...bg.edges.flatMap(e => [...e.sources, ...e.targets])]);
       for (const id of [...kids[c]].reverse()) {
         if (attached.has(id)) break;
         trailing.unshift(id);
@@ -390,18 +412,18 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
         graph.children = graph.children.filter(child => !skipped.has(child.id));
       }
     }
-    let out = await elk.layout(graph);
+    let out = await elk!.layout(graph);
     if (dir === 'DOWN') {
-      const incoming = new Set([...(edgesAt[c] || []).map(x => x.t), ...bg.edges.flatMap((e: any) => e.targets)]);
+      const incoming = new Set([...(edgesAt[c] || []).map(x => x.t), ...bg.edges.flatMap(e => e.targets)]);
       const entry = kids[c].find(id => !incoming.has(id));
-      const first = out.children?.find((ch: any) => ch.id === entry);
+      const first = out.children?.find(ch => ch.id === entry);
       const childIds = new Set(kids[c]);
-      const top = Math.min(...(out.children || []).filter((ch: any) => childIds.has(ch.id)).map((ch: any) => ch.y),
+      const top = Math.min(...(out.children || []).filter(ch => childIds.has(ch.id)).map(ch => ch.y),
         ...(trailing.length ? [pad + titleH] : []));
       // ELK 对同层节点按底部对齐，高节点可能把最早入口挤到下面。
       // 先尝试上移入口，不可安全移动时才增加首层。
       if (first && first.y > top + 0.5) {
-        const blocked = (out.children || []).some((ch: any) => ch.id !== entry &&
+        const blocked = (out.children || []).some(ch => ch.id !== entry &&
           first.x < ch.x + ch.width && first.x + first.width > ch.x && top < ch.y + ch.height && top + first.height > ch.y);
         if (!blocked) {
           const dy = top - first.y;
@@ -411,19 +433,20 @@ async function computeForwardLayout(lesson: Lesson): Promise<GroupLayout> {
           const node = graph.children.find(ch => ch.id === entry) as ({ layoutOptions?: Record<string, string> } | undefined);
           if (node) {
             node.layoutOptions = { ...node.layoutOptions, 'elk.layered.layering.layerConstraint': 'FIRST_SEPARATE' };
-            out = await elk.layout(graph);
+            out = await elk!.layout(graph);
           }
         }
       }
     }
     if (trailing.length) {
       const loops = new Set(lesson.edges.filter(e => e.from === e.to).map(e => e.from));
-      let right = Math.max(out.width - pad, ...(out.children || [])
-        .filter((child: any) => loops.has(child.id)).map((child: any) => child.x + child.width + 40));
+      const outChildren = (out.children ||= []);
+      let right = Math.max(out.width - pad, ...outChildren
+        .filter(child => loops.has(child.id)).map(child => child.x + child.width + 40));
       for (const id of trailing) {
         const { width, height } = size[id];
         const x = right + OPT.nn, y = pad + titleH;
-        out.children.push({ id, x, y, width, height });
+        outChildren.push({ id, x, y, width, height });
         right = x + width + (loops.has(id) ? 40 : 0);
         out.width = right + pad;
         out.height = Math.max(out.height, y + height + pad);
